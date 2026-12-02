@@ -168,3 +168,87 @@ func TestBoardRefusesSquareBracketsInANetName(t *testing.T) {
 	_, err := p.Board("b")
 	require.ErrorContains(t, err, `net "A[0]"`)
 }
+
+func TestLoadExpandsFootprintRows(t *testing.T) {
+	p, err := Load("testdata/ok")
+	require.NoError(t, err)
+	require.Len(t, p.Footprints, 1)
+	f := p.Footprints[0]
+	assert.True(t, f.IsSMD())
+	require.Len(t, f.Pads, 6, "a row of three, a ring, a slotted pad and one more")
+	var nums []string
+	for _, pd := range f.Pads {
+		nums = append(nums, pd.Num)
+	}
+	assert.Equal(t, []string{"1", "2", "3", "4", "MP", "5"}, nums)
+	assert.Equal(t, Point{1.5, -1.2}, *f.Pads[2].At)
+	assert.Equal(t, "roundrect", f.Pads[2].Shape)
+	assert.Equal(t, "rect", f.Pads[5].Shape, "rect by default")
+	assert.Equal(t, Drill{W: 0.9, H: 0.6}, *f.Pads[4].Drill)
+	assert.Equal(t, Drill{W: 0.5, H: 0.5}, f.Holes[0].Drill)
+	assert.False(t, f.Pads[5].HasPaste())
+	assert.True(t, f.Pads[3].HasPaste(), "a ring is soldered")
+	assert.True(t, f.Pads[0].HasPaste())
+}
+
+func TestRowCountsDown(t *testing.T) {
+	f := Footprint{Name: "x", Body: Point{1, 1}, Pads: []Pad{{Row: &Row{Num: "A4", Count: 3, Step: Point{0, 1}, NumStep: -1}, Size: Point{0.5, 0.5}}}}
+	require.NoError(t, f.expand())
+	require.NoError(t, f.check())
+	assert.Equal(t, "A2", f.Pads[2].Num)
+	assert.Equal(t, Point{0, 2}, *f.Pads[2].At)
+}
+
+func TestLoadRefusesABadFootprint(t *testing.T) {
+	const pad = `{num: "1", at: [0, 0], size: [1, 1]}`
+	fp := func(body, pads string) string {
+		return "footprints: [{name: f, body: " + body + ", pads: [" + pads + "]}]\n"
+	}
+	for name, tc := range map[string]struct{ yml, want string }{
+		"no name":        {"footprints: [{body: [1, 1], pads: [" + pad + "]}]\n", `footprint ""`},
+		"name is a path": {"footprints: [{name: a/b, body: [1, 1], pads: [" + pad + "]}]\n", "not a path"},
+		"coil's name":    {"coils: [{name: f, turns: 1, outer: 10, width: 0.5, pitch: 1}]\n" + fp("[1, 1]", pad), "already taken"},
+		"twice":          {"footprints: [{name: f, body: [1, 1], pads: [" + pad + "]}, {name: f, body: [1, 1], pads: [" + pad + "]}]\n", "already taken"},
+		"no body":        {fp("[0, 1]", pad), "body"},
+		"no num":         {fp("[1, 1]", `{at: [0, 0], size: [1, 1]}`), "pad 1 needs num and at"},
+		"no at":          {fp("[1, 1]", `{num: "1", size: [1, 1]}`), "pad 1 needs num and at"},
+		"no size":        {fp("[1, 1]", `{num: "1", at: [0, 0]}`), "pad 1 needs a size"},
+		"bad shape":      {fp("[1, 1]", `{num: "1", at: [0, 0], size: [1, 1], shape: star}`), "not \"star\""},
+		"drill too big":  {fp("[1, 1]", `{num: "1", at: [0, 0], size: [1, 1], drill: 1}`), "smaller than the pad"},
+		"slot too long":  {fp("[1, 1]", `{num: "1", at: [0, 0], size: [2, 1], drill: [1.5, 1.2]}`), "smaller than the pad"},
+		"flat ring":      {fp("[1, 1]", `{num: "1", at: [0, 0], ring: {outer: 1, inner: 1}}`), "ring needs"},
+		"overlap":        {fp("[1, 1]", pad+", "+`{num: "2", at: [0.5, 0], size: [1, 1]}`), "pads 1 and 2 overlap"},
+		"same pad twice": {fp("[1, 1]", pad+", "+pad), "pads 1 and 1 overlap"},
+		"row into pad":   {fp("[1, 1]", pad+`, {row: {num: "2", count: 2, at: [2, 0], step: [-2, 0]}, size: [1, 1]}`), "pads 1 and 3 overlap"},
+		"turned overlap": {fp("[1, 1]", pad+", "+`{num: "2", at: [1.15, 0], size: [1, 1], rot: 45}`), "pads 1 and 2 overlap"},
+		"circle in rect": {fp("[1, 1]", pad+", "+`{num: "2", at: [0.7, 0.2], size: [0.6, 0.6], shape: circle}`), "pads 1 and 2 overlap"},
+		"row letters":    {fp("[1, 1]", `{row: {num: "A", count: 2, at: [0, 0], step: [2, 0]}, size: [1, 1]}`), "must end in a number"},
+		"row and num":    {fp("[1, 1]", `{num: "1", row: {num: "1", count: 2, at: [0, 0], step: [2, 0]}, size: [1, 1]}`), "inside row"},
+		"hole no drill":  {"footprints: [{name: f, body: [1, 1], pads: [" + pad + "], holes: [{at: [3, 0]}]}]\n", "hole 1"},
+		"unknown field":  {fp("[1, 1]", `{num: "1", at: [0, 0], size: [1, 1], colour: red}`), "colour"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			dir := t.TempDir()
+			require.NoError(t, os.WriteFile(filepath.Join(dir, ConfigFile), []byte("library: {name: x}\nboards: [b]\n"+tc.yml), 0o600))
+			_, err := Load(dir)
+			require.ErrorContains(t, err, tc.want)
+		})
+	}
+}
+
+func TestPadsMayTouchAndRepeatMountingNumbers(t *testing.T) {
+	dir := t.TempDir()
+	yml := `footprints: [{name: f, body: [4, 1], pads: [{num: "1", at: [0, 0], size: [1, 1]}, {num: "2", at: [1, 0], size: [1, 1]}, {num: MP, at: [-3, 0], size: [1, 1]}, {num: MP, at: [3, 0], size: [1, 1]}]}]`
+	require.NoError(t, os.WriteFile(filepath.Join(dir, ConfigFile), []byte("library: {name: x}\nboards: [b]\n"+yml+"\n"), 0o600))
+	_, err := Load(dir)
+	require.NoError(t, err)
+}
+
+func TestRoundPadsOnADiagonalDoNotOverlap(t *testing.T) {
+	// Each pair's boxes overlap, but 1 and 2 are 1.13 mm apart and 1 mm across, and 5 stays 0.35 mm from 4's corner with a 0.3 mm radius.
+	dir := t.TempDir()
+	yml := `footprints: [{name: f, body: [2, 2], pads: [{num: "1", at: [0, 0], size: [1, 1], shape: circle}, {num: "2", at: [0.8, 0.8], size: [1, 1], shape: circle}, {num: "3", at: [-1.4, 0], ring: {outer: 1, inner: 0.5}}, {num: "4", at: [-2.4, 2], size: [1, 1]}, {num: "5", at: [-1.65, 2.75], size: [0.6, 0.6], shape: circle}]}]`
+	require.NoError(t, os.WriteFile(filepath.Join(dir, ConfigFile), []byte("library: {name: x}\nboards: [b]\n"+yml+"\n"), 0o600))
+	_, err := Load(dir)
+	require.NoError(t, err)
+}

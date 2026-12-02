@@ -5,11 +5,13 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"net/http"
 	"os"
 	"path/filepath"
 	"sort"
 	"strings"
+	"text/tabwriter"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -69,7 +71,7 @@ func newLibraryCmd(cfg *config.Config) *cobra.Command {
 	lib := &cobra.Command{Use: "library", Short: "The folder's own symbols and footprints"}
 	lib.AddCommand(&cobra.Command{
 		Use:   "build",
-		Short: "Write the symbol library, coil footprints, library tables and each board's .kicad_pro",
+		Short: "Write the symbol library, coil and drawn footprints, library tables and each board's .kicad_pro",
 		Args:  cobra.NoArgs,
 		RunE: func(_ *cobra.Command, _ []string) error {
 			p, err := load(cfg)
@@ -309,6 +311,74 @@ attribution, which the footprint carries in its description.`,
 	cp.Flags().StringVar(&model, "model", "", "3D model path in place of the footprint's own")
 	_ = cp.MarkFlagRequired("name")
 
-	fp.AddCommand(imp, cp)
+	var tol float64
+	diff := &cobra.Command{
+		Use:   "diff <old.kicad_mod> <new.kicad_mod>",
+		Short: "Compare two footprints pad by pad, with NEW turned and moved to fit OLD best",
+		Long: `Matches pads by number and tries NEW in 8 orientations (0/90/180/270, mirrored
+or not) about the origin, each also with its pad centroid moved onto OLD's, and
+keeps the one with the fewest failing pads, then the smallest worst-case centre
+error. Fails when a pad is missing on either side, a centre is off by more than
+--tol, or a size differs by more than 0.1 mm.`,
+		Args: cobra.ExactArgs(2),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			if !(tol >= 0) || math.IsInf(tol, 0) {
+				return fmt.Errorf("--tol must be 0 or more mm, not %g", tol)
+			}
+			old, err := kicad.ReadPads(args[0])
+			if err != nil {
+				return err
+			}
+			cand, err := kicad.ReadPads(args[1])
+			if err != nil {
+				return err
+			}
+			d := kicad.ComparePads(old, cand, tol)
+			if err := printDiff(cmd.OutOrStdout(), d); err != nil {
+				return err
+			}
+			if d.Failed > 0 {
+				return fmt.Errorf("%d of %d pads missing, more than %g mm out of place or more than %g mm off in size", d.Failed, len(d.Pads), tol, kicad.SizeTol)
+			}
+			return nil
+		},
+	}
+	diff.Flags().Float64Var(&tol, "tol", 0.05, "Largest centre error in mm")
+
+	fp.AddCommand(imp, cp, diff)
 	return fp
+}
+
+func printDiff(out io.Writer, d kicad.Diff) error {
+	mirror := ""
+	if d.Mirrored {
+		mirror = ", mirrored"
+	}
+	fmt.Fprintf(out, "NEW turned %g°%s, moved by (%.3f, %.3f); worst centre error %.3f mm\n", d.Rot, mirror, d.Shift[0], d.Shift[1], d.Worst)
+	w := tabwriter.NewWriter(out, 0, 0, 2, ' ', 0)
+	fmt.Fprintln(w, "PAD\tOLD AT\tNEW AT\tOLD SIZE\tNEW SIZE\tΔ AT\tΔ SIZE\t")
+	xy := func(p *kicad.FPPad, a, b float64) string {
+		if p == nil {
+			return "missing"
+		}
+		return fmt.Sprintf("%.3f, %.3f", a, b)
+	}
+	for _, m := range d.Pads {
+		flag, da, ds := "", fmt.Sprintf("%.3f", m.DCentre), fmt.Sprintf("%.3f", m.DSize)
+		if m.Old == nil || m.New == nil {
+			da, ds = "", ""
+		}
+		if m.Bad {
+			flag = "FAIL"
+		}
+		var o, n kicad.FPPad
+		if m.Old != nil {
+			o = *m.Old
+		}
+		if m.New != nil {
+			n = *m.New
+		}
+		fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n", m.Num, xy(m.Old, o.X, o.Y), xy(m.New, n.X, n.Y), xy(m.Old, o.W, o.H), xy(m.New, n.W, n.H), da, ds, flag)
+	}
+	return w.Flush()
 }

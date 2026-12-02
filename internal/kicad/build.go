@@ -20,8 +20,8 @@ import (
 )
 
 // Library writes the folder's own files: <library>.kicad_sym with every box
-// symbol, a footprint per coil, both library tables and each board's
-// .kicad_pro.
+// symbol, a footprint per coil and per drawn footprint, both library tables
+// and each board's .kicad_pro.
 func Library(p *spec.Project) error {
 	var boards []*spec.Board
 	for _, name := range p.Boards {
@@ -42,6 +42,9 @@ func Library(p *spec.Project) error {
 	files := map[string]string{"fp-lib-table": fp, "sym-lib-table": sym}
 	for _, c := range p.Coils {
 		files[filepath.Join(lib+".pretty", c.Name+".kicad_mod")] = coilFootprint(c)
+	}
+	for _, f := range p.Footprints {
+		files[filepath.Join(lib+".pretty", f.Name+".kicad_mod")] = drawnFootprint(f, p.Library.Models)
 	}
 	for _, b := range boards {
 		pro, err := projectFile(b)

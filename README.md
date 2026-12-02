@@ -25,7 +25,7 @@ Writes KiCad schematics and two-layer boards from a parts list in YAML, routes t
 
 | File | Written by | Holds |
 |------|------------|-------|
-| `copperline.yml` | You | Library name, 3D model path, passive defaults, coils, the list of boards |
+| `copperline.yml` | You | Library name, 3D model path, passive defaults, coils, footprints, the list of boards |
 | `<board>.yml` | You | Outline, holes, rules, silkscreen, `preroutes`, and parts in schematic groups with nets and placement |
 | `<board>.ses` | `board route` | The routes. Commit it: `build` then gives the same board every time |
 | `<board>.kicad_sch`, `.kicad_pcb`, `.kicad_pro` | `build` | KiCad's files |
@@ -33,6 +33,32 @@ Writes KiCad schematics and two-layer boards from a parts list in YAML, routes t
 
 Coordinates are millimetres with the board's top-left corner at (100, 100). A part that gives only a value and two pins (`{ref: R1, value: 10k, pins: [VIN, SENSE], …}`)
 takes its symbol, footprint and LCSC number from `passives`. A pin set to `~` is not connected.
+
+### Footprints drawn from a data sheet
+
+`footprints:` in `copperline.yml` describes land patterns from a data sheet's dimensions, so they are the folder's own to license. `library build` writes each to `<library>.pretty/<name>.kicad_mod`,
+with the body on `F.Fab`, the outline on `F.SilkS` 0.1 mm outside it and broken 0.2 mm short of pads, a pin-1 dot, and a courtyard 0.25 mm around body and pads.
+Coordinates are mm, x right, y down, top view, from the package centre (or the data sheet's own origin, said in `descr`).
+
+```yaml
+footprints:
+  - name: MSM261DDB019
+    descr: "MEMSensing MSM261DDB019 PDM microphone, 3.5 × 2.65 mm. Land pattern from its datasheet (v1.3, p. 12)."
+    body: [3.5, 2.65]                    # outline, centred on the origin
+    smd: true                            # the default; false marks it through-hole
+    pads:
+      - {num: "1", at: [-1.075, 0.825], size: [0.6, 0.6], shape: roundrect}    # rect (default), roundrect, oval, circle
+      - {row: {num: "1", count: 7, at: [-7.62, -8.89], step: [0, 2.54], num_step: 1}, size: [2.0, 1.2]}
+      - {num: "MP", at: [3.0, 0], size: [1.6, 1.6], drill: 1.0, shape: circle} # drill: [w, h] is a slot
+      - {num: "5", at: [0, 0], ring: {outer: 1.6, inner: 1.0}}                  # copper, paste and mask
+      # Also per pad: rot, paste: false, mask_margin.
+    holes: [{at: [0, 0], drill: 0.6}]    # not plated
+    pin1: [-2.0, 1.2]
+    model: {file: "MSM261DDB019.step", offset: [0, 0, 0], rot: [0, 0, 0]}  # under library.models
+```
+
+Loading refuses a footprint without a name or a body, a name a coil or another footprint has, a pad without `num`, `at` and a size (or `ring`), a drill as large as its pad, and overlapping pads.
+Pad numbers may repeat (`MP`) where the pads are apart.
 
 ## Commands
 
@@ -42,9 +68,10 @@ takes its symbol, footprint and LCSC number from `passives`. A pin set to `~` is
 | `copperline board route <board>` | Routes from scratch into `<board>.ses`, then builds the board |
 | `copperline board build <board>` | Writes the board with its routes, ground via holes and stitching; `--dsn` also writes the router's input |
 | `copperline schematic build <board>` | Writes the schematic |
-| `copperline library build` | Writes the symbol library, coil footprints, library tables and `.kicad_pro` files |
+| `copperline library build` | Writes the symbol library, coil and drawn footprints, library tables and `.kicad_pro` files |
 | `copperline footprint import <LCSC>` | Converts a part from EasyEDA, `--name`, `--pad old=new`, `--models-dir` for its STEP model |
 | `copperline footprint copy <file>` | Copies a vendor's footprint without its User-layer artwork, `--name`, `--descr`, `--model` |
+| `copperline footprint diff <old> <new>` | Compares pads by number, NEW turned (8 orientations) and centred to fit OLD; fails on a missing pad, a centre off by more than `--tol` (0.05 mm) or a size off by more than 0.1 mm |
 
 Footprints from EasyEDA carry the attribution its licence asks for: © [JLCEDA](https://lceda.cn/) / [EasyEDA](https://easyeda.com).
 

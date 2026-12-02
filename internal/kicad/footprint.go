@@ -278,6 +278,21 @@ func (bd *builder) pad(p spec.Part, k *N) (placedPad, error) {
 				}
 			}
 		}
+		// A ring's copper is its outer circle, for the router to keep off.
+		for _, g := range pr.All("gr_circle") {
+			c, e := g.Find("center"), g.Find("end")
+			if c == nil || e == nil {
+				continue
+			}
+			r := math.Hypot(e.Num(1)-c.Num(1), e.Num(2)-c.Num(2))
+			if w := g.Find("width"); w != nil {
+				r += w.Num(1) / 2
+			}
+			for i := range 24 {
+				a := float64(i) * math.Pi / 12
+				pp.poly = append(pp.poly, [2]float64{c.Num(1) + r*math.Cos(a), c.Num(2) + r*math.Sin(a)})
+			}
+		}
 	}
 	if p.Ref == "" || num == "" {
 		return pp, nil

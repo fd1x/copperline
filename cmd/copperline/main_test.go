@@ -101,3 +101,26 @@ func TestFootprintNamesAreNotPaths(t *testing.T) {
 	require.NoError(t, err)
 	assert.FileExists(t, filepath.Join(dir, "demo.pretty", "Plug2.kicad_mod"))
 }
+
+func TestFootprintDiffFailsOnAMovedPad(t *testing.T) {
+	plug := "../../internal/kicad/testdata/demo/demo.pretty/Plug.kicad_mod"
+	out, err := root().run(t, "footprint", "diff", plug, plug)
+	require.NoError(t, err)
+	assert.Contains(t, out, "worst centre error 0.000 mm")
+
+	// Plug with pad 2 moved 0.2 mm down: only that pad fails, as fewest failures beats sharing the error.
+	moved := filepath.Join(t.TempDir(), "Moved.kicad_mod")
+	const src = `(footprint "Moved" (pad "1" smd rect (at -0.5 0) (size 0.6 1)) (pad "2" smd rect (at 0.5 0.2) (size 0.6 1)))`
+	require.NoError(t, os.WriteFile(moved, []byte(src), 0o600))
+	out, err = root().run(t, "footprint", "diff", plug, moved, "--tol", "0.05")
+	require.ErrorContains(t, err, "1 of 2 pads")
+	assert.Contains(t, out, "FAIL")
+	_, err = root().run(t, "footprint", "diff", plug, moved, "--tol", "0.3")
+	require.NoError(t, err)
+}
+
+func TestFootprintDiffRefusesANegativeTolerance(t *testing.T) {
+	plug := "../../internal/kicad/testdata/demo/demo.pretty/Plug.kicad_mod"
+	_, err := root().run(t, "footprint", "diff", plug, plug, "--tol=-0.1")
+	require.ErrorContains(t, err, "--tol must be 0 or more")
+}

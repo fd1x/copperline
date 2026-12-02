@@ -66,8 +66,17 @@ func (bd *builder) dsn(pads []placedPad, gs []seg, gv [][2]float64) string {
 		for _, i := range byRef[r] {
 			p := pads[i]
 			if p.num == "" {
-				// A hole in a footprint, such as a microphone's port.
-				fmt.Fprintf(&o, "   (keepout \"\" (circle signal %s %s %s))\n", um(p.w+0.4), um(p.x), um(-p.y))
+				// A hole in a footprint, such as a microphone's port; a slot keeps out its whole length.
+				if p.w == p.h {
+					fmt.Fprintf(&o, "   (keepout \"\" (circle signal %s %s %s))\n", um(p.w+0.4), um(p.x), um(-p.y))
+					continue
+				}
+				half, wide := math.Abs(p.w-p.h)/2, math.Min(p.w, p.h)
+				hx, hy := rotate(half, 0, p.angle)
+				if p.h > p.w {
+					hx, hy = rotate(0, half, p.angle)
+				}
+				fmt.Fprintf(&o, "   (keepout \"\" (path signal %s %s %s %s %s))\n", um(wide+0.4), um(p.x-hx), um(hy-p.y), um(p.x+hx), um(-p.y-hy))
 				continue
 			}
 			n := p.num

@@ -8,4 +8,16 @@ passives:
     lcsc: {47µF: C16780}
 coils:
   - {name: Coil_2T_10mm, turns: 2, outer: 10, width: 0.5, pitch: 1}
+footprints:
+  - name: Mic
+    descr: "Test part drawn from made-up dimensions."
+    body: [4, 3]
+    pads:
+      - {row: {num: "1", count: 3, at: [-1.5, -1.2], step: [1.5, 0]}, size: [0.6, 0.5], shape: roundrect}
+      - {num: "4", at: [0, 0.9], ring: {outer: 1.2, inner: 0.8}}
+      - {num: "MP", at: [2.6, 0], size: [1.4, 1.4], drill: [0.9, 0.6], shape: oval, rot: 90}
+      - {num: "5", at: [-1.5, 0.9], size: [0.5, 0.5], paste: false, mask_margin: 0.05}
+    holes: [{at: [0, 0.9], drill: 0.5}]
+    pin1: [-2.2, -1.75]
+    model: {file: Mic.step, offset: [0, 0, 0.1], rot: [0, 0, 90]}
 boards: [demo]

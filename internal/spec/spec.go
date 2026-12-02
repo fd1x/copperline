@@ -26,11 +26,12 @@ const NC = "-"
 // Project is a hardware folder: one footprint and symbol library shared by
 // its boards.
 type Project struct {
-	Dir      string             `yaml:"-"`
-	Library  Library            `yaml:"library"`
-	Passives map[string]Passive `yaml:"passives"`
-	Coils    []Coil             `yaml:"coils"`
-	Boards   []string           `yaml:"boards"`
+	Dir        string             `yaml:"-"`
+	Library    Library            `yaml:"library"`
+	Passives   map[string]Passive `yaml:"passives"`
+	Coils      []Coil             `yaml:"coils"`
+	Footprints []Footprint        `yaml:"footprints"`
+	Boards     []string           `yaml:"boards"`
 }
 
 // Library names the folder's own footprint library (<name>.pretty) and
@@ -264,6 +265,9 @@ func Load(dir string) (*Project, error) {
 		if c.Name == "" || c.Turns < 1 || c.Width <= 0 || c.Pitch <= c.Width || c.Outer <= 2*float64(c.Turns)*c.Pitch {
 			return nil, fmt.Errorf("%s: coil %q needs a name, turns ≥ 1, pitch wider than the track, and room for every turn", ConfigFile, c.Name)
 		}
+	}
+	if err := p.checkFootprints(); err != nil {
+		return nil, fmt.Errorf("%s: %w", ConfigFile, err)
 	}
 	return p, nil
 }
