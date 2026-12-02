@@ -329,11 +329,23 @@ func TestASlotKeepsTheRouterOffItsWholeLength(t *testing.T) {
 	p, b, _ := demo(t)
 	bd := &builder{proj: p, b: b}
 	pads := []placedPad{
-		{ref: "J1", x: 110, y: 105, w: 0.6, h: 0.6},
-		{ref: "J1", x: 112, y: 105, w: 0.5, h: 2, angle: 90},
+		{ref: "J1", x: 110, y: 105, w: 0.6, h: 0.6, drill: 0.6},
+		{ref: "J1", x: 112, y: 105, w: 0.5, h: 2, angle: 90, drill: 0.5},
 	}
 	out := bd.dsn(pads, nil, nil)
 	assert.Contains(t, out, `(keepout "" (circle signal 1000 110000 -105000))`)
 	// A 2 × 0.5 slot turned 90° lies along x: a 0.9 mm path 1.5 mm long.
 	assert.Contains(t, out, `(keepout "" (path signal 900 111250 -105000 112750 -105000))`)
+}
+
+func TestAPasteWindowIsNotAKeepout(t *testing.T) {
+	p, b, _ := demo(t)
+	bd := &builder{proj: p, b: b}
+	pads := []placedPad{
+		{ref: "U1", x: 110, y: 105, w: 0.8, h: 0.8},
+		{ref: "U1", x: 112, y: 105, w: 0.6, h: 0.6, drill: 0.6, layers: []string{"F.Cu", "B.Cu"}},
+	}
+	out := bd.dsn(pads, nil, nil)
+	assert.NotContains(t, out, "110000 -105000", "an exposed pad's paste window has no copper")
+	assert.Contains(t, out, `(keepout "" (circle signal 1000 112000 -105000))`, "a hole still keeps out")
 }

@@ -65,6 +65,10 @@ func (bd *builder) dsn(pads []placedPad, gs []seg, gv [][2]float64) string {
 		seen := map[string]int{}
 		for _, i := range byRef[r] {
 			p := pads[i]
+			if p.num == "" && p.drill == 0 && len(p.layers) == 0 {
+				// A paste window, as on an exposed pad: no copper, nothing to keep out.
+				continue
+			}
 			if p.num == "" {
 				// A hole in a footprint, such as a microphone's port; a slot keeps out its whole length.
 				if p.w == p.h {
