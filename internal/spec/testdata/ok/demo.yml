@@ -1,0 +1,29 @@
+title: Demo
+rev: v0.1
+date: 2026-12-02
+outline: {width: 20, height: 10, radius: 1}
+holes: [[102, 102]]
+pour: GND
+rules:
+  clearance: 0.15
+  track: 0.15
+  min_track: 0.1
+  via: {diameter: 0.6, drill: 0.3}
+  classes:
+    Power: {track: 0.3, nets: [VIN]}
+texts:
+  - {text: DEMO, layer: B.SilkS, at: [110, 105], size: 0.8, bold: true}
+preroutes:
+  - {net: VIN, layer: F.Cu, width: 0.3, points: [[104, 105], [106, 105]], via: true}
+groups:
+  - name: Power
+    parts:
+      - ref: J1
+        value: Plug
+        footprint: "demo:Plug"
+        symbol: {name: Conn_2, left: [1 +, 2 -]}
+        pins: {"1": VIN, "2": GND}
+        at: [bottom, 104, 105, 180]
+      - {ref: R1, value: 10k, pins: [VIN, SENSE], at: [top, 110, 105, 90]}
+      - {ref: C1, value: 47µF, pins: [VIN, GND], at: [top, 113, 105, 0]}
+      - {ref: C2, value: 1nF, pins: [SENSE, ~], dnp: true, at: [top, 116, 105, 0]}

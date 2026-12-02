@@ -1,0 +1,11 @@
+(footprint "Plug"
+  (layer "F.Cu")
+  (property "Reference" "REF**" (at 0 -2 0) (layer "F.SilkS") (effects (font (size 1 1) (thickness 0.15))))
+  (property "Value" "Plug" (at 0 2 0) (layer "F.Fab") (effects (font (size 1 1) (thickness 0.15))))
+  (attr smd)
+  (fp_line (start -2 -1) (end 2 -1) (stroke (width 0.12) (type solid)) (layer "F.SilkS"))
+  (fp_text user "artwork" (at 0 0 0) (layer "User.Drawings") (effects (font (size 1 1))))
+  (pad "1" smd rect (at -0.5 0) (size 0.6 1) (layers "F.Cu" "F.Paste" "F.Mask"))
+  (pad "2" smd rect (at 0.5 0) (size 0.6 1) (layers "F.Cu" "F.Paste" "F.Mask"))
+  (model "${KICAD9_3DMODEL_DIR}/vendor.step")
+)

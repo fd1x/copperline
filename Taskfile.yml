@@ -1,0 +1,70 @@
+---
+
+# see https://taskfile.dev/docs/reference/schema#version
+version: '3'
+
+silent: true
+
+includes:
+  claude:
+    taskfile: ../tooling/taskfiles/claude.yml
+    flatten: true
+    optional: true
+  default:
+    taskfile: ../tooling/taskfiles/default.yml
+    flatten: true
+    optional: true
+  go:
+    taskfile: ../tooling/taskfiles/go.yml
+    flatten: true
+  markdown:
+    taskfile: ../tooling/taskfiles/markdown.yml
+    flatten: true
+    optional: true
+  yaml:
+    taskfile: ../tooling/taskfiles/yaml.yml
+    flatten: true
+    optional: true
+
+vars:
+  BINARY: copperline
+  VERSION: '{{.VERSION | default "dev"}}'
+  LDFLAGS: -s -w -X github.com/fd1x/go-cli-app/buildinfo.Version={{.VERSION}}
+
+env:
+  GOPRIVATE: github.com/fd1x/*
+
+tasks:
+  build:
+    desc: Build copperline to build/copperline
+    sources:
+      - ./**/*.go
+      - go.mod
+      - go.sum
+    generates:
+      - build/{{.BINARY}}
+    cmds:
+      - go build -ldflags "{{.LDFLAGS}}" -o build/{{.BINARY}} ./cmd/{{.BINARY}}
+
+  install:
+    desc: Install copperline into GOBIN, for other repos' Taskfiles
+    cmds:
+      - go install -ldflags "{{.LDFLAGS}}" ./cmd/{{.BINARY}}
+
+  run:
+    desc: Run copperline (arguments after --)
+    cmds:
+      - go run ./cmd/{{.BINARY}} {{.CLI_ARGS}}
+
+  fuzz:
+    desc: Run fuzz tests for 30s per target
+    cmds:
+      - go test -fuzz=FuzzParse -fuzztime=30s ./internal/kicad/
+      - go test -fuzz=FuzzConvert -fuzztime=30s ./internal/easyeda/
+
+  lint:
+    desc: Run every linter
+    cmds:
+      - task: lint-go
+      - task: lint-markdown
+      - task: lint-yaml

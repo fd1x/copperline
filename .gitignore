@@ -1,0 +1,5 @@
+/build/
+coverage.out
+coverage.html
+.task/
+.DS_Store

@@ -1,0 +1,13 @@
+{"success": true, "result": {"title": "Demo part", "packageDetail": {"title": "SOT-23-ish", "dataStr": {
+  "head": {"x": "4000", "y": "3000"},
+  "shape": [
+    "PAD~RECT~4000~2990~4~6~1~gge1~1~0~~0",
+    "PAD~OVAL~4010~3000~4~8~1~gge2~2~0~~90",
+    "PAD~POLYGON~3990~3010~2~2~1~gge3~3~0~3989 3009 3991 3009 3991 3011 3989 3011~0",
+    "PAD~ELLIPSE~4020~3020~6~6~11~gge4~4~1.5~~0",
+    "HOLE~4000~3020~2~gge5",
+    "TRACK~1~3~~3980 2980 4020 2980~gge6",
+    "TRACK~1~99~~3980 2980 4020 2980~gge7",
+    "CIRCLE~3985~2985~1~1~3~gge8",
+    "SVGNODE~{\"attrs\":{\"uuid\":\"0123456789abcdef0123456789abcdef\",\"c_origin\":\"4000,3000\",\"c_rotation\":\"0,0,90\",\"z\":\"2\"}}"
+  ]}}}}

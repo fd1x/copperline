@@ -1,0 +1,26 @@
+** Drc report for demo.kicad_pcb **
+** Created on 2026-12-02T14:17:21 **
+** Report includes: Errors, Warnings, Exclusions **
+
+** Found 3 DRC violations **
+[clearance]: Clearance violation (clearance 0.1500 mm; actual 0.1331 mm)
+    Local override; error
+    @(118.4000 mm, 102.5906 mm): Pad 4 [/GND] of U4 on B.Cu
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(115.0000 mm, 106.4000 mm): PCB text on F.Silkscreen
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(115.0000 mm, 106.4000 mm): PCB text on F.Silkscreen
+
+** Found 1 unconnected pads **
+[unconnected_items]: Missing connection between items
+    Local override; error
+    @(147.7000 mm, 102.0000 mm): Zone [/GND] on F.Cu
+
+** Found 1 Footprint errors **
+[footprint_symbol_field_mismatch]: Missing symbol field 'LCSC' in footprint
+    Local override; warning
+    @(111.0000 mm, 116.5000 mm): Footprint C5
+
+** End of Report **

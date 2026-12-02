@@ -1,0 +1,36 @@
+# Security Policy
+
+> This document describes the Security Policy for this repository. It mirrors the organization-wide policy published at [@fd1x/.github/SECURITY.md](https://github.com/fd1x/.github/blob/main/SECURITY.md).
+
+## Table of Contents
+
+<!-- TOC -->
+* [Security Policy](#security-policy)
+  * [Table of Contents](#table-of-contents)
+  * [Policy Statement](#policy-statement)
+  * [Contact Options](#contact-options)
+  * [Response Times](#response-times)
+<!-- TOC -->
+
+## Policy Statement
+
+We take security concerns for any of our repositories seriously and appreciate your efforts to responsibly disclose your findings.
+
+We will publicly acknowledge your contribution, if so desired.
+
+## Contact Options
+
+To report a security issue or to disclose any (software) vulnerabilities, email `security [at] fd1x.com` and include the word `SECURITY` in the subject line.
+
+Disclosures and Vulnerability reports should include:
+
+* description of the issue
+* steps to recreate the issue
+
+While not required, we appreciate suggestions on how to mitigate the issue.
+
+## Response Times
+
+We will acknowledge initial reports within 5 working days of the initial reporting date.
+
+We strive to remediate any security concerns within 30 days of the initial reporting date.

@@ -1,0 +1,7 @@
+(footprint "MountingHole_2.2mm_M2"
+  (layer "F.Cu")
+  (property "Reference" "REF**" (at 0 -3 0) (layer "F.SilkS") (effects (font (size 1 1) (thickness 0.15))))
+  (property "Value" "MountingHole" (at 0 3 0) (layer "F.Fab") (effects (font (size 1 1) (thickness 0.15))))
+  (attr exclude_from_pos_files exclude_from_bom)
+  (pad "" np_thru_hole circle (at 0 0) (size 2.2 2.2) (drill 2.2) (layers "*.Cu" "*.Mask"))
+)

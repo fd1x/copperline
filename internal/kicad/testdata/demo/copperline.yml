@@ -1,0 +1,11 @@
+library: {name: demo, models: "${DEMO_MODELS}"}
+passives:
+  R: {symbol: "Device:R", footprint: "Resistor_SMD:R_0402_1005Metric", lcsc: {10k: C25744}}
+  C:
+    symbol: "Device:C"
+    footprint: "Capacitor_SMD:C_0402_1005Metric"
+    footprints: {47µF: "Capacitor_SMD:C_0805_2012Metric"}
+    lcsc: {47µF: C16780}
+coils:
+  - {name: Coil_2T_10mm, turns: 2, outer: 10, width: 0.5, pitch: 1}
+boards: [demo]
