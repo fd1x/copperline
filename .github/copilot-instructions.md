@@ -38,7 +38,8 @@ Go 1.27 or later. Format with `gofmt`. `golangci-lint` uses the shared allowlist
 
 ## Configuration
 
-Configuration lives in `config.yml`, loaded via Viper, with environment overrides under the application's own prefix. Precedence is CLI flags > environment variables > config file > defaults. Read `config.yml` for the current keys rather than duplicating them into documentation.
+Applies to applications that read configuration; a library module may have none. Configuration is loaded via Viper, with environment overrides under the application's own prefix (see its `viper.SetEnvPrefix` or `config.New` call).
+Precedence is CLI flags > environment variables > config file > defaults. Where the repository has a `config.yml`, read it for the current keys rather than duplicating them into documentation.
 
 ## Container images
 
