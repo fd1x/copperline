@@ -34,6 +34,9 @@ Writes KiCad schematics and two-layer boards from a parts list in YAML, routes t
 Coordinates are millimetres with the board's top-left corner at (100, 100). A part that gives only a value and two pins (`{ref: R1, value: 10k, pins: [VIN, SENSE], …}`)
 takes its symbol, footprint and LCSC number from `passives`. A pin set to `~` is not connected.
 
+A part's `mpn` (and a passives table's `mpn`, by value) is the manufacturer part number: `parts mpn` fills it in from LCSC, the schematic and the board carry it as an `MPN` field,
+and `board bom` writes it. An `lcsc` of digits only is a Seeed SKU, which Seeed takes in place of an MPN.
+
 ### Footprints drawn from a data sheet
 
 `footprints:` in `copperline.yml` describes land patterns from a data sheet's dimensions, so they are the folder's own to license. `library build` writes each to `<library>.pretty/<name>.kicad_mod`,
@@ -67,8 +70,10 @@ Pad numbers may repeat (`MP`) where the pads are apart.
 | `copperline build` | Library, then every board's schematic and board; fills zones and prints the check |
 | `copperline board route <board>` | Routes from scratch into `<board>.ses`, then builds the board |
 | `copperline board build <board>` | Writes the board with its routes, ground via holes and stitching; `--dsn` also writes the router's input |
+| `copperline board bom <board>` | Writes the Seeed Fusion PCBA BOM (`--format seeed`, the default) to standard output or `-o <file>`: parts grouped as `kicad-cli` groups them, without `dnp` and `bom: false` parts |
 | `copperline schematic build <board>` | Writes the schematic |
 | `copperline library build` | Writes the symbol library, coil and drawn footprints, library tables and `.kicad_pro` files |
+| `copperline parts mpn [board…]` | Asks LCSC for the manufacturer part number of every LCSC code without an `mpn` and writes it into the YAML, keeping comments and layout |
 | `copperline footprint import <LCSC>` | Converts a part from EasyEDA, `--name`, `--pad old=new`, `--models-dir` for its STEP model |
 | `copperline footprint copy <file>` | Copies a vendor's footprint without its User-layer artwork, `--name`, `--descr`, `--model` |
 | `copperline footprint diff <old> <new>` | Compares pads by number, NEW turned (8 orientations) and centred to fit OLD; fails on a missing pad, a centre off by more than `--tol` (0.05 mm) or a size off by more than 0.1 mm |
@@ -88,6 +93,8 @@ Flags win over `COPPERLINE_*` variables.
 | `COPPERLINE_FREEROUTING_JAR` | | `--freerouting` |
 | `COPPERLINE_FREEROUTING_PASSES` | `40` | `--passes` |
 | `COPPERLINE_MODELS_DIR` | | `--models-dir` |
+| `COPPERLINE_LCSC_URL` | `https://wmsc.lcsc.com` | `--lcsc-url` |
+| `COPPERLINE_LCSC_DELAY` | `500ms` | |
 
 ## Development
 

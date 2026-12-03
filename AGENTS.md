@@ -18,6 +18,7 @@ Go CLI that writes KiCad files from a YAML parts list and routes boards with `Fr
 - `internal/spec`: the YAML. `Board` fills passives from `copperline.yml` and checks the board before anything is written.
 - `internal/kicad`: s-expressions, footprints placed and flipped, footprints drawn from `footprints:` (`drawn.go`) and compared (`diff.go`), schematic, board, the router's DSN and session import, ground fan-out, pad via holes, stitching, neck-down widening, `kicad-cli` and `Freerouting`.
 - `internal/easyeda`: EasyEDA component JSON to `.kicad_mod`, and fetching parts and STEP models.
+- `internal/lcsc`: MPN lookup by LCSC code, one call at a time with a delay between. `internal/bom`: the Seeed Fusion BOM.
 
 A board build, in order: place footprints; fan out exposed pads (via holes inside, stubs from the package's own ground pins); add `preroutes`; import `<board>.ses`; a via beside every other ground pad;
 stitching via holes on a 1.6 mm grid; widen neck-downs; write; `kicad-cli` fills zones and checks. The DSN hands the router the fan-out and `preroutes` as fixed wiring.
@@ -35,6 +36,10 @@ stitching via holes on a 1.6 mm grid; widen neck-downs; write; `kicad-cli` fills
 - Net names reach the router quoted but unescaped, so `check()` refuses spaces, quotes, backslashes and brackets in them; a net belongs to one class.
 - A ring pad (`ring:`) is a custom pad whose anchor sits on the ring, not at its centre: the anchor is copper and would fill the sound port. `ReadPads` and the router take the ring from its `gr_circle`. It has paste: a microphone's ring is a ground pin and the seal round its port.
 - `kicad-cli` exits 0 on a board it cannot load and leaves an old report: `Fill` deletes the report first and fails when none appears.
+- `parts mpn` edits the YAML as text at the nodes' positions (`spec.AddMPNs`), never by encoding the tree again, which would drop comments and flow style; it checks the result reads back before writing.
+  The board's footprints get the `MPN` field too (KiCad's parity check wants every symbol field there), inserted after the other items get their ids so those keep them.
+  Tests point `COPPERLINE_LCSC_URL` at an `httptest` server and never call LCSC.
+- `board bom` groups by value, footprint, LCSC code and MPN, the same grouping as `kicad-cli`'s own BOM export, so the two lists have the same lines.
 
 ## Known problems
 

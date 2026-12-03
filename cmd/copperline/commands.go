@@ -158,7 +158,7 @@ Freerouting needs Java 25 or later.`,
 	route.Flags().Int("passes", 40, "Freerouting's optimisation passes")
 	bind(cfg, "freerouting.passes", route.Flags().Lookup("passes"))
 
-	board.AddCommand(build, route)
+	board.AddCommand(build, route, newBOMCmd(cfg))
 	return board
 }
 

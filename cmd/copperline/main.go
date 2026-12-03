@@ -16,6 +16,8 @@ import (
 	"github.com/fd1x/go-cli-app/cli"
 	"github.com/fd1x/go-cli-app/config"
 	"github.com/fd1x/go-cli-app/logging"
+
+	"github.com/fd1x/copperline/internal/lcsc"
 )
 
 // envPrefix: kicad.cli is overridden with COPPERLINE_KICAD_CLI.
@@ -27,6 +29,8 @@ func setDefaults(v *viper.Viper) {
 	v.SetDefault("kicad.cli", "kicad-cli")
 	v.SetDefault("java", "java")
 	v.SetDefault("freerouting.passes", 40)
+	v.SetDefault("lcsc.url", lcsc.DefaultURL)
+	v.SetDefault("lcsc.delay", "500ms")
 }
 
 func newRoot(cfg *config.Config) *cobra.Command {
@@ -38,7 +42,7 @@ again gives the same board.`
 	root.PersistentFlags().String("dir", ".", "Hardware folder holding copperline.yml")
 	bind(cfg, "dir", root.PersistentFlags().Lookup("dir"))
 
-	root.AddCommand(newBuildCmd(cfg), newLibraryCmd(cfg), newSchematicCmd(cfg), newBoardCmd(cfg), newFootprintCmd(cfg))
+	root.AddCommand(newBuildCmd(cfg), newLibraryCmd(cfg), newSchematicCmd(cfg), newBoardCmd(cfg), newFootprintCmd(cfg), newPartsCmd(cfg))
 	return root
 }
 

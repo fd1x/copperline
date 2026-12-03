@@ -3,6 +3,7 @@ package kicad
 import (
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -348,4 +349,58 @@ func TestAPasteWindowIsNotAKeepout(t *testing.T) {
 	out := bd.dsn(pads, nil, nil)
 	assert.NotContains(t, out, "110000 -105000", "an exposed pad's paste window has no copper")
 	assert.Contains(t, out, `(keepout "" (circle signal 1000 112000 -105000))`, "a hole still keeps out")
+}
+
+func TestAnMPNLeavesTheFootprintsOtherIdsAlone(t *testing.T) {
+	p, b, env := demo(t)
+	_, err := Board(p, b, env, "")
+	require.NoError(t, err)
+	before := read(t, filepath.Join(p.Dir, "demo.kicad_pcb"))
+
+	b.Groups[0].Parts[1].MPN = "0402WGF1002TCE"
+	_, err = Board(p, b, env, "")
+	require.NoError(t, err)
+	after := read(t, filepath.Join(p.Dir, "demo.kicad_pcb"))
+
+	pcb, err := Parse(after)
+	require.NoError(t, err)
+	var mpn []string
+	for _, fp := range pcb.All("footprint") {
+		for _, prop := range fp.All("property") {
+			if prop.Text(1) == "MPN" {
+				mpn = append(mpn, prop.Text(2))
+			}
+		}
+	}
+	assert.Equal(t, []string{"0402WGF1002TCE"}, mpn, "R1's footprint carries the MPN for KiCad's parity check")
+
+	ids := regexp.MustCompile(`\(uuid "[^"]+"\)`)
+	afterIDs := ids.FindAllString(after, -1)
+	for _, id := range ids.FindAllString(before, -1) {
+		assert.Contains(t, afterIDs, id)
+	}
+	assert.Len(t, afterIDs, len(ids.FindAllString(before, -1))+1)
+}
+
+func TestAFootprintsOwnMPNIsSetNotRepeated(t *testing.T) {
+	p, b, env := demo(t)
+	plug := filepath.Join(p.Dir, "demo.pretty", "Plug.kicad_mod")
+	src := read(t, plug)
+	i := strings.Index(src, "(pad ")
+	require.Positive(t, i)
+	require.NoError(t, os.WriteFile(plug, []byte(src[:i]+`(property "MPN" "OLD" (at 0 0 0) (layer "F.Fab") (hide yes)) `+src[i:]), 0o600))
+	b.Groups[0].Parts[0].MPN = "PLUG-2"
+	_, err := Board(p, b, env, "")
+	require.NoError(t, err)
+	pcb, err := ParseFile(filepath.Join(p.Dir, "demo.kicad_pcb"))
+	require.NoError(t, err)
+	var mpn []string
+	for _, fp := range pcb.All("footprint") {
+		for _, prop := range fp.All("property") {
+			if prop.Text(1) == "MPN" {
+				mpn = append(mpn, prop.Text(2))
+			}
+		}
+	}
+	assert.Equal(t, []string{"PLUG-2"}, mpn)
 }

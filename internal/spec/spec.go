@@ -50,6 +50,7 @@ type Passive struct {
 	Footprint  string            `yaml:"footprint"`
 	Footprints map[string]string `yaml:"footprints"` // by value, where it differs
 	LCSC       map[string]string `yaml:"lcsc"`       // by value
+	MPN        map[string]string `yaml:"mpn"`        // by value, written by parts mpn
 }
 
 // Coil is a printed square spiral, written to the library as a footprint.
@@ -142,6 +143,7 @@ type Part struct {
 	Ref       string    `yaml:"ref"`
 	Value     string    `yaml:"value"`
 	LCSC      string    `yaml:"lcsc"`
+	MPN       string    `yaml:"mpn"` // manufacturer part number, written by parts mpn
 	Footprint string    `yaml:"footprint"`
 	Symbol    Symbol    `yaml:"symbol"`
 	Pins      Pins      `yaml:"pins"`
@@ -311,6 +313,9 @@ func (p *Project) fill(part *Part) {
 	}
 	if part.LCSC == "" {
 		part.LCSC = pass.LCSC[part.Value]
+	}
+	if part.MPN == "" && part.LCSC == pass.LCSC[part.Value] {
+		part.MPN = pass.MPN[part.Value]
 	}
 }
 

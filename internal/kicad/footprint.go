@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 
@@ -194,6 +195,10 @@ func (bd *builder) footprint(p spec.Part, key string) (*N, []placedPad, error) {
 				}
 			case "Value":
 				k.List[2] = Q(p.Value)
+			case "MPN":
+				if p.MPN != "" {
+					k.List[2] = Q(p.MPN)
+				}
 			}
 		case "attr":
 			if p.Ref == "" {
@@ -227,6 +232,13 @@ func (bd *builder) footprint(p spec.Part, key string) (*N, []placedPad, error) {
 		if itemHeads[k.Head()] && k.Find("uuid") == nil {
 			k.List = append(k.List, L("uuid", Q(bd.uid(fmt.Sprint(key, "/item/", i)))))
 		}
+	}
+	// Inserted after the ids are given, so a part's other items keep theirs.
+	// KiCad's parity check wants every symbol field on the footprint.
+	if p.MPN != "" && !has["MPN"] {
+		mpn := L("property", Q("MPN"), Q(p.MPN), L("at", F(0), F(0), F(0)), L("layer", Q("F.Fab")), L("hide", A("yes")),
+			L("uuid", Q(bd.uid(key+"/mpn"))), L("effects", L("font", L("size", F(1), F(1)))))
+		fp.List = slices.Insert(fp.List, 6, mpn)
 	}
 
 	var pads []placedPad

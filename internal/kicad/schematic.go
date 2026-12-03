@@ -205,6 +205,9 @@ func (bd *builder) schematic() (*N, error) {
 			prop("Footprint", p.Footprint, L("at", F(sx), F(sy), F(0)), true),
 			prop("Datasheet", "", L("at", F(sx), F(sy), F(0)), true),
 			prop("LCSC", p.LCSC, L("at", F(sx), F(sy), F(0)), true))
+		if p.MPN != "" {
+			inst.List = append(inst.List, prop("MPN", p.MPN, L("at", F(sx), F(sy), F(0)), true))
+		}
 		done := map[string]bool{}
 		for _, pn := range s.pins {
 			if !done[pn.num] {
