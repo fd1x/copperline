@@ -3,7 +3,7 @@ module github.com/fd1x/copperline
 go 1.27.4
 
 require (
-	github.com/fd1x/go-cli-app v0.2.4
+	github.com/fd1x/go-cli-app v0.2.6
 	github.com/spf13/cobra v1.10.2
 	github.com/spf13/pflag v1.1.0
 	github.com/spf13/viper v1.21.0
