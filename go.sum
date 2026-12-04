@@ -1,6 +1,6 @@
 github.com/cpuguy83/go-md2man/v2 v2.0.6/go.mod h1:oOW0eioCTA6cOiMLiUPZOpcVxMig6NIQQ7OS05n1F4g=
-github.com/fd1x/go-cli-app v0.2.4 h1:bgGf+V3/5mN2uzQqXpRzcVAkyia6s5hvwvExiDOetOg=
-github.com/fd1x/go-cli-app v0.2.4/go.mod h1:M5SyVTYw18V/AR59xUBiUPWmf+1zc5j5IMSQdYzqddM=
+github.com/fd1x/go-cli-app v0.2.6 h1:FH+Rg7nqiO7EYiLL4nIHGM9tSkqoyZe7vtmMavE9DjE=
+github.com/fd1x/go-cli-app v0.2.6/go.mod h1:M5SyVTYw18V/AR59xUBiUPWmf+1zc5j5IMSQdYzqddM=
 github.com/frankban/quicktest v1.14.6 h1:7Xjx+VpznH+oBnejlPUj8oUpdxnVs4f8XU8WnHkI4W8=
 github.com/frankban/quicktest v1.14.6/go.mod h1:4ptaffx2x8+WTWXmUCuVU6aPUX1/Mz7zb5vbUoiM6w0=
 github.com/fsnotify/fsnotify v1.10.1 h1:b0/UzAf9yR5rhf3RPm9gf3ehBPpf0oZKIjtpKrx59Ho=
