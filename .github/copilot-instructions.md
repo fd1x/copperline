@@ -1,10 +1,11 @@
 # GitHub Copilot Instructions
 
-This repository is a Go project in the [@fd1x](https://github.com/fd1x) fleet. `AGENTS.md` in the repository root carries the full conventions and is authoritative wherever it is more specific than this file.
+This repository is a Go project maintained by [@fd1x](https://github.com/fd1x). `AGENTS.md` in the repository root carries the full conventions and is authoritative wherever it is more specific than this file.
 
 ## Centrally managed files
 
-`.github/workflows/` and `.gitattributes` are rendered from templates in the `infrastructure-github` repository and pushed by Terraform. Editing them here is reverted on the next apply. Propose the change against the template instead, and say so when reviewing a pull request that touches one.
+`.github/workflows/` and `.gitattributes` are rendered from templates shared across the organization (in the `infrastructure-github` repository) and pushed by Terraform.
+Editing them here is reverted on the next apply. Propose the change against the template instead, and say so when reviewing a pull request that touches one.
 
 ## Build, test and lint
 
@@ -12,7 +13,7 @@ Everything runs through Taskfile targets — `task build`, `task test`, `task li
 
 Operational checks go through the Taskfile too (`task status`, `task health`, `task restart`) rather than bare `curl`, `lsof`, `kill` or `pkill`.
 
-Go 1.27 or later. Format with `gofmt`. `golangci-lint` uses the shared allowlist config in the sibling `tooling` repo (`tooling/golangci.yml`) and CI requires zero warnings.
+Go 1.27 or later. Format with `gofmt`. `golangci-lint` uses a shared allowlist config (`golangci.yml`, published in the organization's `.github` repository) and CI requires zero warnings. Locally, `task lint` reads the copy in the sibling `tooling` checkout.
 
 ## Testing
 
@@ -67,4 +68,4 @@ Private modules need `GOPRIVATE=github.com/fd1x/*` locally as well as in CI. Wit
 
 - Diagrams are **Mermaid** only. No ASCII box drawing.
 - Markdown is linted with `markdownlint` at a 320-character line limit — don't hard-wrap prose at 80.
-- Conventions belong in `AGENTS.md`, and this repository has no `CLAUDE.md`. Claude Code loads a repository's `AGENTS.md` in place of `CLAUDE.md` when it has none of its own, so the pointer-only wrapper that held a title line and `@AGENTS.md` was deleted fleet-wide. Don't add one back.
+- Conventions belong in `AGENTS.md`, and this repository has no `CLAUDE.md`. Claude Code loads a repository's `AGENTS.md` in place of `CLAUDE.md` when it has none of its own, so a pointer-only `CLAUDE.md` holding a title line and `@AGENTS.md` adds nothing. Don't add one.
