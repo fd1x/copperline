@@ -1,6 +1,6 @@
 # AGENTS.md — `copperline`
 
-Go CLI that writes KiCad files from a YAML parts list and routes boards with `Freerouting`..
+Go CLI that writes KiCad files from a YAML parts list and routes boards with `Freerouting`.
 
 ## Table of Contents
 

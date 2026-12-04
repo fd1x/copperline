@@ -99,3 +99,7 @@ Flags win over `COPPERLINE_*` variables.
 ## Development
 
 `task build`, `task test`, `task lint`, `task fuzz`. `task install` puts `copperline` in `GOBIN`.
+
+## License
+
+Apache-2.0; see [LICENSE](LICENSE).
