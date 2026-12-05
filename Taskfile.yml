@@ -30,6 +30,10 @@ includes:
     taskfile: ../tooling/taskfiles/markdown.yml
     flatten: true
     optional: true
+  semgrep:
+    taskfile: ../tooling/taskfiles/semgrep.yml
+    flatten: true
+    optional: true
   yaml:
     taskfile: ../tooling/taskfiles/yaml.yml
     flatten: true
@@ -39,6 +43,8 @@ vars:
   BINARY: copperline
   WORKSPACE:
     sh: test -f ../tooling/taskfiles/go.yml && echo true || echo false
+  # CI lints with this file; it is public, so a plain clone fetches the same one.
+  GOLANGCI_CONFIG_URL: https://raw.githubusercontent.com/fd1x/.github/main/golangci.yml
   VERSION: '{{.VERSION | default "dev"}}'
   LDFLAGS: -s -w -X github.com/fd1x/go-cli-app/buildinfo.Version={{.VERSION}}
 
@@ -67,11 +73,6 @@ tasks:
     cmds:
       - go run ./cmd/{{.BINARY}} {{.CLI_ARGS}}
 
-  fuzz:
-    desc: Run fuzz tests for 30s per target
-    cmds:
-      - go test -fuzz=FuzzParse -fuzztime=30s ./internal/kicad/
-      - go test -fuzz=FuzzConvert -fuzztime=30s ./internal/easyeda/
 
   test:
     desc: Run the tests with the race detector (arguments after -- replace -count=1 ./...)
@@ -103,10 +104,8 @@ tasks:
           printf 'not gofmt-formatted:\n%s\n' "${unformatted}" >&2
           exit 1
         fi
-        go vet ./...
-        if command -v golangci-lint >/dev/null 2>&1; then
-          golangci-lint run ./...
-        else
-          echo "golangci-lint is not installed; see https://golangci-lint.run/welcome/install/" >&2
-          exit 1
-        fi
+        dir="$(mktemp -d)"
+        trap 'rm -rf "${dir}"' EXIT
+        curl -fsSL '{{.GOLANGCI_CONFIG_URL}}' -o "${dir}/golangci.yml"
+        golangci-lint run --config "${dir}/golangci.yml" ./...
+        govulncheck ./...

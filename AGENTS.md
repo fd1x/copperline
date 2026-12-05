@@ -13,7 +13,8 @@ Go CLI that writes KiCad files from a YAML parts list and routes boards with `Fr
 
 `task build test lint fuzz`. Tests use the fake KiCad library in `internal/kicad/testdata/share`, so CI needs no KiCad; only `copperline build` and `board route` run `kicad-cli` and Java.
 
-The Taskfile includes shared task files from a sibling `../tooling` checkout when one exists and falls back to plain Go tooling (`go test -race`, `gofmt`, `go vet`, `golangci-lint` with the default linters and `.golangci.yml`, which must be installed) when it does not. CI does not use the Taskfile.
+The Taskfile includes shared task files from a sibling `../tooling` checkout when one exists and falls back to plain Go tooling when it does not:
+`go test -race`, then `gofmt`, `golangci-lint` with the public `golangci.yml` CI uses (fetched from `fd1x/.github`) and `govulncheck`, which must be installed. `task fuzz` needs `../tooling`. CI does not use the Taskfile.
 
 ## Architecture
 
