@@ -100,6 +100,8 @@ Flags win over `COPPERLINE_*` variables.
 
 `task build`, `task test`, `task lint`, `task fuzz`. `task install` puts `copperline` in `GOBIN`.
 
+You need Go 1.27 or later and [Task](https://taskfile.dev). `task lint` runs `gofmt`, `go vet` and [`golangci-lint`](https://golangci-lint.run/welcome/install/), which must be installed.
+
 ## License
 
 Apache-2.0; see [LICENSE](LICENSE).
