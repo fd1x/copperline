@@ -98,7 +98,7 @@ Flags win over `COPPERLINE_*` variables.
 
 ## Development
 
-`task build`, `task test`, `task lint`, `task fuzz`. `task install` puts `copperline` in `GOBIN`.
+`task build`, `task test`, `task lint`, and `task fuzz` (with `../tooling` beside the checkout). `task install` puts `copperline` in `GOBIN`.
 
 You need Go 1.27 or later and [Task](https://taskfile.dev). `task lint` runs `gofmt`, [`golangci-lint`](https://golangci-lint.run/welcome/install/) with the config CI uses and `govulncheck`, which must be installed.
 
