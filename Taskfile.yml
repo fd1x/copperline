@@ -42,9 +42,6 @@ vars:
   VERSION: '{{.VERSION | default "dev"}}'
   LDFLAGS: -s -w -X github.com/fd1x/go-cli-app/buildinfo.Version={{.VERSION}}
 
-env:
-  GOPRIVATE: github.com/fd1x/*
-
 tasks:
   build:
     desc: Build copperline to build/copperline
