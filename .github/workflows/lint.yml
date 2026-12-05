@@ -67,7 +67,7 @@ jobs:
       copy-yamllint-config: true
       filter-regex-exclude: '(Taskfile\.yml|tooling/|_vendor/|\.specify/|specs/|\.claude/)'
   # Its own key, but the name `superlinter` it has always had: that name is the
-  # check, and signpost requires `superlinter / superlinter`.
+  # check that required-check rulesets name (`superlinter / superlinter`).
   superlinter-frontend:
     name: superlinter
     if: ${{ github.event_name != 'schedule' }}
