@@ -4,7 +4,7 @@ This repository is a Go project maintained by [@fd1x](https://github.com/fd1x). 
 
 ## Centrally managed files
 
-`.github/workflows/` and `.gitattributes` are rendered from templates shared across the organization (in the `infrastructure-github` repository) and pushed by Terraform.
+`.github/workflows/` and `.gitattributes` are rendered from templates shared across the organization and pushed by Terraform.
 Editing them here is reverted on the next apply. Propose the change against the template instead, and say so when reviewing a pull request that touches one.
 
 ## Build, test and lint
@@ -13,7 +13,7 @@ Everything runs through Taskfile targets — `task build`, `task test`, `task li
 
 Operational checks go through the Taskfile too (`task status`, `task health`, `task restart`) rather than bare `curl`, `lsof`, `kill` or `pkill`.
 
-Go 1.27 or later. Format with `gofmt`. `golangci-lint` uses a shared allowlist config (`golangci.yml`, published in the organization's `.github` repository) and CI requires zero warnings. Locally, `task lint` reads the copy in the sibling `tooling` checkout.
+Go 1.27 or later. Format with `gofmt`. `golangci-lint` uses a shared allowlist config (`golangci.yml`, published in the organization's `.github` repository) and CI requires zero warnings.
 
 ## Testing
 
@@ -51,8 +51,6 @@ Image tags are **date-based**, `vYYYYMMDD-N` — never semantic versions. **Neve
 **A repo consumed as a Go module tags semver instead** — `v0.1.0`, not `vYYYYMMDD-N`. This is the one exception to the date-based rule, and it is not a preference: the module proxy resolves versions by semver and rejects a date-based tag outright, so `go get` cannot see one.
 
 At `v2` and above the module path takes a `/v2` suffix to match.
-
-Private modules need `GOPRIVATE=github.com/fd1x/*` locally as well as in CI. Without it `go mod download` asks the public proxy and the checksum database for a repo neither can see, and fails rather than falling back to a direct fetch.
 
 ## GitHub Actions
 
