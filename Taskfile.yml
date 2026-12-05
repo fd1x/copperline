@@ -30,6 +30,7 @@ includes:
     taskfile: ../tooling/taskfiles/markdown.yml
     flatten: true
     optional: true
+  # lint-semgrep needs a Semgrep login, so `lint` leaves it out, as every repo's lint does.
   semgrep:
     taskfile: ../tooling/taskfiles/semgrep.yml
     flatten: true
