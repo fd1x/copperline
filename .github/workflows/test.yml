@@ -36,7 +36,7 @@ permissions:
 jobs:
   test:
     name: test
-    uses: fd1x/.github/.github/workflows/go-test.yml@516f23e0c72920f240c536abcfc2b285f1c13a54  # v20261206-1
+    uses: fd1x/.github/.github/workflows/go-test.yml@b4da735be3e40e2183c422a453110e784a47acb1  # v20261206-4
     secrets:
       REPO_ACCESS_APP_CLIENT_ID: ${{ secrets.REPO_ACCESS_APP_CLIENT_ID }}
       REPO_ACCESS_APP_PRIVATE_KEY: ${{ secrets.REPO_ACCESS_APP_PRIVATE_KEY }}
