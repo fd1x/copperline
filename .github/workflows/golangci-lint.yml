@@ -36,7 +36,7 @@ permissions:
 jobs:
   lint:
     name: lint
-    uses: fd1x/.github/.github/workflows/golangci-lint.yml@82492b2a2fdc2ba39cbffc207145838e0904aaef  # v20261205-7
+    uses: fd1x/.github/.github/workflows/golangci-lint.yml@516f23e0c72920f240c536abcfc2b285f1c13a54  # v20261206-1
     secrets:
       REPO_ACCESS_APP_CLIENT_ID: ${{ secrets.REPO_ACCESS_APP_CLIENT_ID }}
       REPO_ACCESS_APP_PRIVATE_KEY: ${{ secrets.REPO_ACCESS_APP_PRIVATE_KEY }}
