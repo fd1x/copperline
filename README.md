@@ -1,6 +1,6 @@
 # `copperline`
 
-Writes KiCad schematics and two-layer boards from a parts list in YAML, routes them with
+Writes KiCad schematics and two- or four-layer boards from a parts list in YAML, routes them with
 [`Freerouting`](https://github.com/freerouting/freerouting), and imports footprints from the LCSC/EasyEDA library.
 
 `internal/kicad/testdata/demo/` is a small complete project (`copperline.yml` plus a board) to copy from.
