@@ -514,7 +514,7 @@ func (bd *builder) returnVias(pads []placedPad, routed []*N, own [][2]float64) [
 			for k := 0; k < 24 && !done; k++ {
 				a := float64(k) * math.Pi / 12
 				x, y := v[0]+math.Cos(a)*d, v[1]+math.Sin(a)*d
-				if !bd.viaFits(x, y, pads, tracks, vias, r, returnClr) {
+				if !bd.viaFits(x, y, pads, tracks, vias, r) {
 					continue
 				}
 				vias = append(vias, [2]float64{x, y})
@@ -532,12 +532,13 @@ func (bd *builder) returnVias(pads []placedPad, routed []*N, own [][2]float64) [
 
 const (
 	returnReach = 1.5
-	// As the stitches: closer, the pours cannot flow round the via to join it.
+	// The same gap the stitching vias keep: any closer, and the pours cannot flow round the via to join it.
 	returnClr = 0.25
 )
 
 // viaFits is whether a lone ground via has room at x, y.
-func (bd *builder) viaFits(x, y float64, pads []placedPad, tracks []seg, vias [][2]float64, r, clr float64) bool {
+func (bd *builder) viaFits(x, y float64, pads []placedPad, tracks []seg, vias [][2]float64, r float64) bool {
+	const clr = returnClr
 	if !bd.inside(x, y, 1.2) {
 		return false
 	}
@@ -561,6 +562,16 @@ func (bd *builder) viaFits(x, y float64, pads []placedPad, tracks []seg, vias []
 			return false
 		}
 	}
+	for _, k := range bd.b.Keepouts {
+		if distRect(x, y, rect{k[0], k[1], k[2], k[3]}) < r+clr {
+			return false
+		}
+	}
+	for _, c := range bd.coilLines() {
+		if distSeg(x, y, c) < r+clr+c.w/2 {
+			return false
+		}
+	}
 	return true
 }
 
@@ -571,7 +582,7 @@ func (bd *builder) stitch(pads []placedPad, routed []*N, own [][2]float64) []*N 
 	r := bd.b.Rules.Via.Diameter / 2
 	const clr, pitch, margin = 0.25, 1.6, 1.2
 	ok := func(x, y float64) bool {
-		return bd.inside(x, y, margin) && bd.viaFits(x, y, pads, tracks, vias, r, clr)
+		return bd.inside(x, y, margin) && bd.viaFits(x, y, pads, tracks, vias, r)
 	}
 	var out []*N
 	o := bd.b.Outline

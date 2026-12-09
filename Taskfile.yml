@@ -74,11 +74,11 @@ tasks:
     vars:
       JAR: 'freerouting-{{.FREEROUTING_VERSION}}.jar'
     status:
-      - '[ -f ".deps/{{.JAR}}" ] && [ "$(readlink .deps/freerouting.jar)" = "{{.JAR}}" ]'
+      - '[ "$(readlink .deps/freerouting.jar)" = "{{.JAR}}" ] && echo "{{.FREEROUTING_SHA256}}  .deps/{{.JAR}}" | shasum -a 256 -c - >/dev/null 2>&1'
     cmds:
       - mkdir -p .deps
       - |
-        if [ ! -f ".deps/{{.JAR}}" ]; then
+        if ! echo "{{.FREEROUTING_SHA256}}  .deps/{{.JAR}}" | shasum -a 256 -c - >/dev/null 2>&1; then
           curl -fsSL -o ".deps/{{.JAR}}.part" "https://github.com/freerouting/freerouting/releases/download/v{{.FREEROUTING_VERSION}}/{{.JAR}}" || exit 1
           echo "{{.FREEROUTING_SHA256}}  .deps/{{.JAR}}.part" | shasum -a 256 -c - >/dev/null || { rm -f ".deps/{{.JAR}}.part"; echo "{{.JAR}}: SHA-256 does not match" >&2; exit 1; }
           mv ".deps/{{.JAR}}.part" ".deps/{{.JAR}}"

@@ -30,3 +30,10 @@ func TestAGroundPinPastTheExposedPadsCornerGetsNoStub(t *testing.T) {
 	assert.InDelta(t, s.x0, s.x1, 1e-9, "straight down onto the pad")
 	assert.Greater(t, s.y1, 108.3)
 }
+
+func TestALoneGroundViaKeepsOutOfAKeepout(t *testing.T) {
+	bd := &builder{b: &spec.Board{Pour: "GND", Outline: spec.Outline{Width: 20, Height: 20}, Keepouts: [][4]float64{{105, 105, 110, 110}}}}
+	assert.False(t, bd.viaFits(107, 107, nil, nil, nil, 0.3), "inside")
+	assert.False(t, bd.viaFits(110.4, 107, nil, nil, nil, 0.3), "too close to its edge")
+	assert.True(t, bd.viaFits(112, 107, nil, nil, nil, 0.3), "clear of it")
+}
