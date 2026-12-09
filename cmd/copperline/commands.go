@@ -184,7 +184,7 @@ func buildBoard(ctx context.Context, w io.Writer, cfg *config.Config, p *spec.Pr
 	if err != nil {
 		return err
 	}
-	fmt.Fprintf(w, "%s: %d tracks and vias, %d ground vias beside pads, %d stitching vias\n", b.Name, res.Tracks, res.PadVias, res.Stitches)
+	fmt.Fprintf(w, "%s: %d tracks and vias, %d ground vias beside pads, %d beside signal vias, %d stitching vias\n", b.Name, res.Tracks, res.PadVias, res.Returns, res.Stitches)
 	fmt.Fprintf(w, "%s: %d errors, %d warnings, %d unconnected, %d schematic mismatches (%s)\n", b.Name, d.Errors, d.Warnings, d.Unconnected, d.Parity, d.Report)
 	kinds := make([]string, 0, len(d.ByType))
 	for k := range d.ByType {

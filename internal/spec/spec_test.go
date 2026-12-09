@@ -85,6 +85,8 @@ func TestBoardChecks(t *testing.T) {
 	for name, tc := range map[string]struct{ board, want string }{
 		"duplicate ref":    {okRules + "groups:\n  - name: g\n    parts:\n" + part("R1") + part("R1"), "R1 appears twice"},
 		"pour on no pin":   {okRules + "pour: VCC\ngroups:\n  - name: g\n    parts:\n" + part("R1"), "pour net VCC"},
+		"one plane":        {okRules + "planes: [A]\ngroups:\n  - name: g\n    parts:\n" + part("R1"), "planes needs two nets"},
+		"plane on no pin":  {okRules + "planes: [A, VCC]\ngroups:\n  - name: g\n    parts:\n" + part("R1"), "plane net VCC"},
 		"footprint no lib": {okRules + "groups:\n  - name: g\n    parts:\n      - {ref: R1, value: x, footprint: b, symbol: \"Device:R\", pins: [A, B], at: [top, 1, 1, 0]}\n", "library:name"},
 		"no outline":       {"rules: {clearance: 0.15, track: 0.15, via: {diameter: 0.6, drill: 0.3}}\n", "outline"},
 		"via inside drill": {"outline: {width: 10, height: 10}\nrules: {clearance: 0.15, track: 0.15, via: {diameter: 0.3, drill: 0.3}}\n", "via wider"},
@@ -158,6 +160,8 @@ func TestBoardChecksTrackRules(t *testing.T) {
 	require.ErrorContains(t, err, "min_track")
 	_, err = writeProject(t, rules(", classes: {P: {nets: []}}")).Board("b")
 	require.ErrorContains(t, err, "class P needs a track width")
+	_, err = writeProject(t, rules(", classes: {P: {track: 0.15, via_room: 0.6, nets: []}}")).Board("b")
+	require.ErrorContains(t, err, "via_room must be wider than the via")
 	b, err := writeProject(t, rules("")).Board("b")
 	require.NoError(t, err)
 	assert.InDelta(t, 0.15, b.Rules.MinTrack, 1e-9, "min_track defaults to track")

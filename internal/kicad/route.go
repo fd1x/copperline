@@ -7,6 +7,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+
+	"github.com/fd1x/copperline/internal/spec"
 )
 
 // Freerouting's Specctra files: µm, y up.
@@ -17,6 +19,37 @@ func (bd *builder) viaName() string {
 	return fmt.Sprintf("Via[0-1]_%s:%s_um", um(v.Diameter), um(v.Drill))
 }
 
+// classVia is the padstack a class routes with: the board's via, or one as wide as its via_room. Either comes back
+// from the router as the board's via, as the session's vias are read by place alone.
+func (bd *builder) classVia(c string) string {
+	if r := bd.b.Rules.Classes[c].ViaRoom; r > 0 {
+		return fmt.Sprintf("ViaRoom_%s_um", um(r))
+	}
+	return bd.viaName()
+}
+
+// vias is every padstack the router may use: the board's via first, which is the default, then each via_room.
+func (bd *builder) vias() []string {
+	out := []string{bd.viaName()}
+	seen := map[string]bool{out[0]: true}
+	for _, c := range sortedClasses(bd.b) {
+		if v := bd.classVia(c); !seen[v] {
+			seen[v] = true
+			out = append(out, v)
+		}
+	}
+	return out
+}
+
+func sortedClasses(b *spec.Board) []string {
+	names := make([]string, 0, len(b.Rules.Classes))
+	for n := range b.Rules.Classes {
+		names = append(names, n)
+	}
+	sort.Strings(names)
+	return names
+}
+
 // dsn is the router's input. Ground stubs and vias placed beforehand go in
 // as fixed wiring, so the router routes the pour net only where they leave
 // a pad unreached.
@@ -24,12 +57,26 @@ func (bd *builder) dsn(pads []placedPad, gs []seg, gv [][2]float64) string {
 	b := bd.b
 	var o strings.Builder
 	fmt.Fprintf(&o, "(pcb %s\n (parser (string_quote \") (space_in_quoted_tokens on) (host_cad \"copperline\") (host_version \"1\"))\n (resolution um 10)\n (unit um)\n (structure\n", bd.b.Name)
-	o.WriteString("  (layer F.Cu (type signal) (property (index 0)))\n  (layer B.Cu (type signal) (property (index 1)))\n")
+	// Inner layers are planes: the router joins their nets with vias and routes nothing on them.
+	for i, l := range b.Copper() {
+		kind := "signal"
+		if strings.HasPrefix(l, "In") {
+			kind = "power"
+		}
+		fmt.Fprintf(&o, "  (layer %s (type %s) (property (index %d)))\n", l, kind, i)
+	}
 	o.WriteString("  (boundary (path pcb 0")
 	for _, p := range bd.edgePoly(0.35) {
 		fmt.Fprintf(&o, " %s %s", um(p[0]), um(-p[1]))
 	}
 	o.WriteString("))\n")
+	for i, n := range b.Planes {
+		fmt.Fprintf(&o, "  (plane \"%s\" (polygon In%d.Cu 0", n, i+1)
+		for _, p := range bd.edgePoly(0.35) {
+			fmt.Fprintf(&o, " %s %s", um(p[0]), um(-p[1]))
+		}
+		o.WriteString("))\n")
+	}
 	for _, h := range b.Holes {
 		fmt.Fprintf(&o, "  (keepout \"\" (circle signal 3600 %s %s))\n", um(h[0]), um(-h[1]))
 	}
@@ -40,7 +87,11 @@ func (bd *builder) dsn(pads []placedPad, gs []seg, gv [][2]float64) string {
 		fmt.Fprintf(&o, "  (keepout \"\" (rect signal %s %s %s %s))\n", um(k[0]), um(-k[3]), um(k[2]), um(-k[1]))
 	}
 	rule := fmt.Sprintf("(rule (width %s) (clearance %s))", um(b.Rules.Track), um(b.Rules.Clearance))
-	fmt.Fprintf(&o, "  (via %q)\n  %s\n )\n (placement\n", bd.viaName(), rule)
+	quoted := make([]string, 0, 2)
+	for _, v := range bd.vias() {
+		quoted = append(quoted, strconv.Quote(v))
+	}
+	fmt.Fprintf(&o, "  (via %s)\n  %s\n )\n (placement\n", strings.Join(quoted, " "), rule)
 	byRef := map[string][]int{}
 	var refs []string
 	for i, p := range pads {
@@ -110,7 +161,20 @@ func (bd *builder) dsn(pads []placedPad, gs []seg, gv [][2]float64) string {
 		o.WriteString("  )\n")
 	}
 	o.WriteString(stacks.String())
-	fmt.Fprintf(&o, "  (padstack %q (shape (circle F.Cu %s)) (shape (circle B.Cu %s)) (attach off))\n )\n (network\n", bd.viaName(), um(b.Rules.Via.Diameter), um(b.Rules.Via.Diameter))
+	for _, v := range bd.vias() {
+		d := b.Rules.Via.Diameter
+		for _, c := range sortedClasses(b) {
+			if bd.classVia(c) == v && v != bd.viaName() {
+				d = b.Rules.Classes[c].ViaRoom
+			}
+		}
+		fmt.Fprintf(&o, "  (padstack %q", v)
+		for _, l := range b.Copper() {
+			fmt.Fprintf(&o, " (shape (circle %s %s))", l, um(d))
+		}
+		o.WriteString(" (attach off))\n")
+	}
+	o.WriteString(" )\n (network\n")
 	names := make([]string, 0, len(netPins))
 	for n := range netPins {
 		names = append(names, n)
@@ -136,7 +200,7 @@ func (bd *builder) dsn(pads []placedPad, gs []seg, gv [][2]float64) string {
 	}
 	fmt.Fprintf(&o, "  (class Default %s (circuit (use_via %q)) %s)\n", strings.Join(members["Default"], " "), bd.viaName(), rule)
 	for _, c := range classes {
-		fmt.Fprintf(&o, "  (class %s %s (circuit (use_via %q)) (rule (width %s) (clearance %s)))\n", c, strings.Join(members[c], " "), bd.viaName(), um(b.Rules.Classes[c].Track), um(b.Rules.Clearance))
+		fmt.Fprintf(&o, "  (class %s %s (circuit (use_via %q)) (rule (width %s) (clearance %s)))\n", c, strings.Join(members[c], " "), bd.classVia(c), um(b.Rules.Classes[c].Track), um(b.Rules.Clearance))
 	}
 	o.WriteString(" )\n (wiring\n")
 	for _, p := range b.Preroutes {
@@ -313,12 +377,17 @@ func (bd *builder) fanout(pads []placedPad) ([]seg, [][2]float64) {
 		if distRect(p.x, p.y, e) >= 2.5 {
 			continue
 		}
-		// Straight in, across the gap, onto the exposed pad.
+		// Straight in, across the gap, onto the exposed pad, from the side the pin is on. A pin past the pad's
+		// corner has no straight way in: sideways, its stub would run along the pin row into its neighbour.
 		tx, ty := p.x, p.y
-		if p.x < e.x0 || p.x > e.x1 {
+		dx, dy := math.Max(e.x0-p.x, p.x-e.x1), math.Max(e.y0-p.y, p.y-e.y1)
+		switch {
+		case dx > dy && p.y > e.y0 && p.y < e.y1:
 			tx = math.Max(e.x0+0.1, math.Min(p.x, e.x1-0.1))
-		} else {
+		case dy >= dx && p.x > e.x0 && p.x < e.x1:
 			ty = math.Max(e.y0+0.1, math.Min(p.y, e.y1-0.1))
+		default:
+			continue
 		}
 		segs = append(segs, seg{p.x, p.y, tx, ty, stubW, layer})
 	}
@@ -405,6 +474,107 @@ func (bd *builder) padViaFits(self int, x, y float64, s seg, pads []placedPad, t
 	return true
 }
 
+// returnVias puts a ground via beside each signal via that has none within
+// returnReach, so the signal's return current changes layer beside it and
+// does not loop round to the nearest stitch.
+func (bd *builder) returnVias(pads []placedPad, routed []*N, own [][2]float64) []*N {
+	tracks, vias := tracksAndVias(routed)
+	vias = append(vias, own...)
+	gnd := bd.nets.id(bd.b.Pour)
+	ground := append([][2]float64{}, own...)
+	var signal [][2]float64
+	for _, n := range routed {
+		if n.Head() != "via" {
+			continue
+		}
+		a := n.Find("at")
+		at := [2]float64{a.Num(1), a.Num(2)}
+		if n.Find("net").Text(1) == gnd {
+			ground = append(ground, at)
+		} else {
+			signal = append(signal, at)
+		}
+	}
+	r := bd.b.Rules.Via.Diameter / 2
+	near := func(x, y float64) bool {
+		for _, g := range ground {
+			if math.Hypot(x-g[0], y-g[1]) <= returnReach {
+				return true
+			}
+		}
+		return false
+	}
+	var out []*N
+	for i, v := range signal {
+		if near(v[0], v[1]) {
+			continue
+		}
+		done := false
+		for d := 2*r + returnClr; d <= returnReach+1e-9 && !done; d += 0.1 {
+			for k := 0; k < 24 && !done; k++ {
+				a := float64(k) * math.Pi / 12
+				x, y := v[0]+math.Cos(a)*d, v[1]+math.Sin(a)*d
+				if !bd.viaFits(x, y, pads, tracks, vias, r) {
+					continue
+				}
+				vias = append(vias, [2]float64{x, y})
+				ground = append(ground, [2]float64{x, y})
+				out = append(out, bd.via(x, y, bd.b.Pour, fmt.Sprint("return", i)))
+				done = true
+			}
+		}
+		if !done {
+			slog.Debug("No room for a ground via beside a signal via", "x", v[0], "y", v[1])
+		}
+	}
+	return out
+}
+
+const (
+	returnReach = 1.5
+	// The same gap the stitching vias keep: any closer, and the pours cannot flow round the via to join it.
+	returnClr = 0.25
+)
+
+// viaFits is whether a lone ground via has room at x, y.
+func (bd *builder) viaFits(x, y float64, pads []placedPad, tracks []seg, vias [][2]float64, r float64) bool {
+	const clr = returnClr
+	if !bd.inside(x, y, 1.2) {
+		return false
+	}
+	for _, h := range bd.b.Holes {
+		if math.Hypot(x-h[0], y-h[1]) < 2.4 {
+			return false
+		}
+	}
+	for _, v := range vias {
+		if math.Hypot(x-v[0], y-v[1]) < 2*r+clr {
+			return false
+		}
+	}
+	for _, p := range pads {
+		if distRect(x, y, p.bbox()) < r+clr+0.1 {
+			return false
+		}
+	}
+	for _, t := range tracks {
+		if distSeg(x, y, t) < r+clr+t.w/2 {
+			return false
+		}
+	}
+	for _, k := range bd.b.Keepouts {
+		if distRect(x, y, rect{k[0], k[1], k[2], k[3]}) < r+clr {
+			return false
+		}
+	}
+	for _, c := range bd.coilLines() {
+		if distSeg(x, y, c) < r+clr+c.w/2 {
+			return false
+		}
+	}
+	return true
+}
+
 // stitch joins the two pours with vias on a grid wherever there is room.
 func (bd *builder) stitch(pads []placedPad, routed []*N, own [][2]float64) []*N {
 	tracks, vias := tracksAndVias(routed)
@@ -412,30 +582,7 @@ func (bd *builder) stitch(pads []placedPad, routed []*N, own [][2]float64) []*N 
 	r := bd.b.Rules.Via.Diameter / 2
 	const clr, pitch, margin = 0.25, 1.6, 1.2
 	ok := func(x, y float64) bool {
-		if !bd.inside(x, y, margin) {
-			return false
-		}
-		for _, h := range bd.b.Holes {
-			if math.Hypot(x-h[0], y-h[1]) < 2.4 {
-				return false
-			}
-		}
-		for _, v := range vias {
-			if math.Hypot(x-v[0], y-v[1]) < 2*r+clr {
-				return false
-			}
-		}
-		for _, p := range pads {
-			if distRect(x, y, p.bbox()) < r+clr+0.1 {
-				return false
-			}
-		}
-		for _, t := range tracks {
-			if distSeg(x, y, t) < r+clr+t.w/2 {
-				return false
-			}
-		}
-		return true
+		return bd.inside(x, y, margin) && bd.viaFits(x, y, pads, tracks, vias, r)
 	}
 	var out []*N
 	o := bd.b.Outline
