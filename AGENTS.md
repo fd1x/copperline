@@ -24,7 +24,9 @@ The Taskfile includes shared task files from a sibling `../tooling` checkout whe
 - `internal/lcsc`: MPN lookup by LCSC code, one call at a time with a delay between. `internal/bom`: the Seeed Fusion BOM.
 
 A board build, in order: place footprints; fan out exposed pads (via holes inside, stubs from the package's own ground pins); add `preroutes`; import `<board>.ses`; a via beside every other ground pad;
-stitching via holes on a 1.6 mm grid; widen neck-downs; write; `kicad-cli` fills zones and checks. The DSN hands the router the fan-out and `preroutes` as fixed wiring.
+a ground via within 1.5 mm of every signal via where there is room (`returnVias`); stitching via holes on a 1.6 mm grid; widen neck-downs; write; `kicad-cli` fills zones and checks. The DSN hands the router the fan-out and `preroutes` as fixed wiring.
+A class's `via_room` reaches only the router: its vias are routed as a padstack that wide, so tracks keep off the space a ground via needs, and the session's vias are read by place alone and come back as the board's via.
+Without it the router packs tracks round fast vias until `returnVias` finds no room.
 
 ## Conventions
 

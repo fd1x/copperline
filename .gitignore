@@ -3,3 +3,6 @@ coverage.out
 coverage.html
 .task/
 .DS_Store
+
+# task deps-freerouting
+/.deps/

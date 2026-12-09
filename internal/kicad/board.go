@@ -158,7 +158,13 @@ func (bd *builder) boardFile(fps, extra []*N) *N {
 		L("general", L("thickness", F(1.6)), L("legacy_teardrops", A("no"))), L("paper", Q("A4")),
 		L("title_block", L("title", Q(b.Title)), L("rev", Q(b.Rev)), L("date", Q(b.Date))))
 	layers := L("layers")
-	for _, l := range boardLayers {
+	all := boardLayers[:1]
+	// KiCad numbers inner layers 4, 6, …, between F.Cu (0) and B.Cu (2) in the file's order.
+	for i := range b.Planes {
+		all = append(all[:len(all):len(all)], []string{fmt.Sprint(4 + 2*i), fmt.Sprintf("In%d.Cu", i+1), "power"})
+	}
+	all = append(all[:len(all):len(all)], boardLayers[1:]...)
+	for _, l := range all {
 		n := &N{isList: true, List: []*N{A(l[0]), Q(l[1]), A(l[2])}}
 		if len(l) > 3 {
 			n.List = append(n.List, Q(l[3]))
@@ -180,6 +186,9 @@ func (bd *builder) boardFile(fps, extra []*N) *N {
 	if b.Pour != "" {
 		poly := bd.edgePoly(0.3)
 		root.List = append(root.List, bd.zone(b.Pour, "F.Cu", poly), bd.zone(b.Pour, "B.Cu", poly))
+	}
+	for i, n := range b.Planes {
+		root.List = append(root.List, bd.zone(n, fmt.Sprintf("In%d.Cu", i+1), bd.edgePoly(0.3)))
 	}
 	for i, k := range b.Keepouts {
 		root.List = append(root.List, bd.keepout(i, k))

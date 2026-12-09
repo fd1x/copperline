@@ -19,7 +19,7 @@ Writes KiCad schematics and two-layer boards from a parts list in YAML, routes t
 |------|-----|
 | KiCad 10 and `kicad-cli` | Stock symbols and footprints, filling zones, checks |
 | Java 25 or later | `Freerouting` 2.x, for `board route` only |
-| `Freerouting` 2.x jar | `board route` only |
+| `Freerouting` 2.x jar | `board route` only; `task deps-freerouting` downloads the pinned one to `.deps/freerouting.jar` |
 
 ## A hardware folder
 
@@ -69,7 +69,7 @@ Pad numbers may repeat (`MP`) where the pads are apart.
 |---------|------|
 | `copperline build` | Library, then every board's schematic and board; fills zones and prints the check |
 | `copperline board route <board>` | Routes from scratch into `<board>.ses`, then builds the board |
-| `copperline board build <board>` | Writes the board with its routes, ground via holes and stitching; `--dsn` also writes the router's input |
+| `copperline board build <board>` | Writes the board with its routes, ground via holes, a ground via beside each signal via where there is room, and stitching; `--dsn` also writes the router's input |
 | `copperline board bom <board>` | Writes the Seeed Fusion PCBA BOM (`--format seeed`, the default) to standard output or `-o <file>`: parts grouped as `kicad-cli` groups them, without `dnp` and `bom: false` parts |
 | `copperline schematic build <board>` | Writes the schematic |
 | `copperline library build` | Writes the symbol library, coil and drawn footprints, library tables and `.kicad_pro` files |

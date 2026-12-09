@@ -76,6 +76,7 @@ type Result struct {
 	Tracks   int  // tracks and vias from the session
 	PadVias  int  // ground vias beside pads
 	Stitches int  // stitching vias
+	Returns  int  // ground vias beside signal vias
 }
 
 // SessionPath is where a board's routes are kept: beside it, so a rebuild
@@ -114,9 +115,11 @@ func Board(p *spec.Project, b *spec.Board, env Env, dsnPath string) (Result, err
 			}
 			pv := bd.padVias(pads, extra, gv, skip)
 			extra = append(extra, pv...)
+			rv := bd.returnVias(pads, extra, gv)
+			extra = append(extra, rv...)
 			st := bd.stitch(pads, extra, gv)
 			extra = append(extra, st...)
-			res.PadVias, res.Stitches = len(pv)/2, len(st)
+			res.PadVias, res.Returns, res.Stitches = len(pv)/2, len(rv), len(st)
 		}
 	} else if !errors.Is(err, fs.ErrNotExist) {
 		return res, err

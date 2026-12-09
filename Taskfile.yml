@@ -47,6 +47,9 @@ vars:
   # CI lints with this file; it is public, so a plain clone fetches the same one.
   GOLANGCI_CONFIG_URL: https://raw.githubusercontent.com/fd1x/.github/main/golangci.yml
   VERSION: '{{.VERSION | default "dev"}}'
+  # board route's router; task deps-freerouting fetches it. Change both together.
+  FREEROUTING_VERSION: 2.6.0
+  FREEROUTING_SHA256: a2929fe37767a71d119f52ac99a1615a9aa2b0538742fa514ddafd72a7785729
   LDFLAGS: -s -w -X github.com/fd1x/go-cli-app/buildinfo.Version={{.VERSION}}
 
 tasks:
@@ -65,6 +68,22 @@ tasks:
     desc: Install copperline into GOBIN, for other repos' Taskfiles
     cmds:
       - go install -ldflags "{{.LDFLAGS}}" ./cmd/{{.BINARY}}
+
+  deps-freerouting:
+    desc: Download the pinned Freerouting jar into .deps/, check its SHA-256, and point .deps/freerouting.jar at it
+    vars:
+      JAR: 'freerouting-{{.FREEROUTING_VERSION}}.jar'
+    status:
+      - '[ -f ".deps/{{.JAR}}" ] && [ "$(readlink .deps/freerouting.jar)" = "{{.JAR}}" ]'
+    cmds:
+      - mkdir -p .deps
+      - |
+        if [ ! -f ".deps/{{.JAR}}" ]; then
+          curl -fsSL -o ".deps/{{.JAR}}.part" "https://github.com/freerouting/freerouting/releases/download/v{{.FREEROUTING_VERSION}}/{{.JAR}}" || exit 1
+          echo "{{.FREEROUTING_SHA256}}  .deps/{{.JAR}}.part" | shasum -a 256 -c - >/dev/null || { rm -f ".deps/{{.JAR}}.part"; echo "{{.JAR}}: SHA-256 does not match" >&2; exit 1; }
+          mv ".deps/{{.JAR}}.part" ".deps/{{.JAR}}"
+        fi
+      - ln -sfn "{{.JAR}}" .deps/freerouting.jar
 
   run:
     desc: Run copperline (arguments after --)

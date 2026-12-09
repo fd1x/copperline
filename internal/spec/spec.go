@@ -65,20 +65,31 @@ type Coil struct {
 // Board is one board. Coordinates are mm with the board's top-left corner
 // at (100, 100), as KiCad's own files are easiest to read that way.
 type Board struct {
-	Name      string       `yaml:"-"`
-	Title     string       `yaml:"title"`
-	Comment   string       `yaml:"comment"`
-	Rev       string       `yaml:"rev"`
-	Date      string       `yaml:"date"`
-	Notes     []string     `yaml:"notes"`
-	Outline   Outline      `yaml:"outline"`
-	Holes     []Point      `yaml:"holes"`
-	Pour      string       `yaml:"pour"` // net poured on both layers; empty for none
+	Name    string   `yaml:"-"`
+	Title   string   `yaml:"title"`
+	Comment string   `yaml:"comment"`
+	Rev     string   `yaml:"rev"`
+	Date    string   `yaml:"date"`
+	Notes   []string `yaml:"notes"`
+	Outline Outline  `yaml:"outline"`
+	Holes   []Point  `yaml:"holes"`
+	Pour    string   `yaml:"pour"` // net poured on both layers; empty for none
+	// Planes are the nets of the inner copper layers, In1.Cu first: none for a two-layer board, two for four.
+	Planes    []string     `yaml:"planes"`
 	Rules     Rules        `yaml:"rules"`
 	Texts     []Text       `yaml:"texts"`
 	Keepouts  [][4]float64 `yaml:"keepouts"`
 	Preroutes []Preroute   `yaml:"preroutes"`
 	Groups    []Group      `yaml:"groups"`
+}
+
+// Copper lists the board's copper layers from top to bottom.
+func (b *Board) Copper() []string {
+	out := []string{"F.Cu"}
+	for i := range b.Planes {
+		out = append(out, fmt.Sprintf("In%d.Cu", i+1))
+	}
+	return append(out, "B.Cu")
 }
 
 // Point is x, y in mm.
@@ -106,10 +117,12 @@ type Via struct {
 	Drill    float64 `yaml:"drill"`
 }
 
-// Class is a net class: wider tracks for the nets it names.
+// Class is a net class: wider tracks for the nets it names. ViaRoom is a circle the router keeps clear round each of
+// the class's vias, so that a ground via fits beside it afterwards; the via itself stays the board's.
 type Class struct {
-	Track float64  `yaml:"track"`
-	Nets  []string `yaml:"nets"`
+	Track   float64  `yaml:"track"`
+	ViaRoom float64  `yaml:"via_room"`
+	Nets    []string `yaml:"nets"`
 }
 
 // Text is silkscreen or other board text.
@@ -356,6 +369,9 @@ func (b *Board) check() error {
 		if b.Rules.Classes[name].Track <= 0 {
 			errs = append(errs, fmt.Errorf("class %s needs a track width", name))
 		}
+		if r := b.Rules.Classes[name].ViaRoom; r != 0 && r <= b.Rules.Via.Diameter {
+			errs = append(errs, fmt.Errorf("class %s: via_room must be wider than the via, or left out", name))
+		}
 	}
 	seen := map[string]bool{}
 	groups := map[string]bool{}
@@ -384,6 +400,14 @@ func (b *Board) check() error {
 	nets := b.Nets()
 	if b.Pour != "" && nets[b.Pour] == 0 {
 		errs = append(errs, fmt.Errorf("pour net %s is on no pin", b.Pour))
+	}
+	if len(b.Planes) != 0 && len(b.Planes) != 2 {
+		errs = append(errs, errors.New("planes needs two nets, one per inner layer, or none"))
+	}
+	for _, n := range b.Planes {
+		if nets[n] == 0 {
+			errs = append(errs, fmt.Errorf("plane net %s is on no pin", n))
+		}
 	}
 	classOf := map[string]string{}
 	for _, name := range sortedKeys(b.Rules.Classes) {

@@ -1,6 +1,7 @@
 package kicad
 
 import (
+	"math"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -174,13 +175,14 @@ func TestBoardImportsTheSessionAndStitchesGround(t *testing.T) {
 	// A route the router might write: VIN from J1 pad 1 to R1, with a neck-down to 0.09 mm.
 	ses := `(session demo (routes (resolution um 10) (parser) (network_out
   (net VIN (wire (path F.Cu 900 1040000 -1050000 1100000 -1050000)))
-  (net SENSE (via "Via[0-1]_600:300_um" 1120000 -1080000)))))`
+  (net SENSE (via "ViaRoom_2500_um" 1120000 -1080000)))))`
 	require.NoError(t, os.WriteFile(SessionPath(p, b), []byte(ses), 0o600))
 	res, err := Board(p, b, env, "")
 	require.NoError(t, err)
 	assert.True(t, res.Routed)
 	assert.Equal(t, 2, res.Tracks)
 	assert.Positive(t, res.Stitches)
+	assert.Equal(t, 2, res.Returns, "SENSE's via and the preroute's each get a ground via beside them")
 
 	pcb, err := ParseFile(filepath.Join(p.Dir, "demo.kicad_pcb"))
 	require.NoError(t, err)
@@ -189,6 +191,55 @@ func TestBoardImportsTheSessionAndStitchesGround(t *testing.T) {
 		widths[s.Find("start").Text(1)] = s.Find("width").Num(1)
 	}
 	assert.InDelta(t, 0.15, widths["104"], 1e-9, "the neck-down is widened back to the track width")
+	var signal, ground [][2]float64
+	for _, v := range pcb.All("via") {
+		assert.InDelta(t, 0.6, v.Find("size").Num(1), 1e-9, "a via routed in a via_room is the board's via")
+		at := [2]float64{v.Find("at").Num(1), v.Find("at").Num(2)}
+		if v.Find("net").Text(1) == "1" {
+			ground = append(ground, at)
+		} else {
+			signal = append(signal, at)
+		}
+	}
+	require.Len(t, signal, 2)
+	for _, v := range signal {
+		nearest := math.Inf(1)
+		for _, g := range ground {
+			nearest = math.Min(nearest, math.Hypot(g[0]-v[0], g[1]-v[1]))
+		}
+		assert.LessOrEqual(t, nearest, returnReach, v)
+	}
+}
+
+func TestFourLayersHaveGroundPlanesTheRouterKnows(t *testing.T) {
+	p, b, env := demo(t)
+	b.Planes = []string{"GND", "GND"}
+	dsn := filepath.Join(t.TempDir(), "demo.dsn")
+	_, err := Board(p, b, env, dsn)
+	require.NoError(t, err)
+
+	pcb, err := ParseFile(filepath.Join(p.Dir, "demo.kicad_pcb"))
+	require.NoError(t, err)
+	var copper []string
+	for _, l := range pcb.Find("layers").List[1:] {
+		if strings.HasSuffix(l.Text(1), ".Cu") {
+			copper = append(copper, l.Text(0)+" "+l.Text(1))
+		}
+	}
+	assert.Equal(t, []string{"0 F.Cu", "4 In1.Cu", "6 In2.Cu", "2 B.Cu"}, copper)
+	zones := map[string]string{}
+	for _, z := range pcb.All("zone") {
+		if l := z.Find("layer"); l != nil {
+			zones[l.Text(1)] = z.Find("net_name").Text(1)
+		}
+	}
+	assert.Equal(t, map[string]string{"F.Cu": "/GND", "In1.Cu": "/GND", "In2.Cu": "/GND", "B.Cu": "/GND"}, zones)
+
+	in := read(t, dsn)
+	assert.Contains(t, in, "(layer In1.Cu (type power) (property (index 1)))")
+	assert.Contains(t, in, "(layer B.Cu (type signal) (property (index 3)))")
+	assert.Contains(t, in, `(plane "GND" (polygon In2.Cu 0`)
+	assert.Contains(t, in, "(shape (circle In1.Cu 600))")
 }
 
 func TestBoardRefusesASessionWithAnUnknownNet(t *testing.T) {
@@ -403,4 +454,21 @@ func TestAFootprintsOwnMPNIsSetNotRepeated(t *testing.T) {
 		}
 	}
 	assert.Equal(t, []string{"PLUG-2"}, mpn)
+}
+
+func TestAClassWithViaRoomRoutesWithAWideVia(t *testing.T) {
+	p, b, env := demo(t)
+	power := b.Rules.Classes["Power"]
+	power.ViaRoom = 2.5
+	b.Rules.Classes["Power"] = power
+	dsn := filepath.Join(t.TempDir(), "demo.dsn")
+	_, err := Board(p, b, env, dsn)
+	require.NoError(t, err)
+
+	in := read(t, dsn)
+	assert.Contains(t, in, `(via "Via[0-1]_600:300_um" "ViaRoom_2500_um")`, "the board's via stays the default")
+	assert.Contains(t, in, `(padstack "ViaRoom_2500_um" (shape (circle F.Cu 2500))`)
+	assert.Contains(t, in, `(circuit (use_via "ViaRoom_2500_um"))`)
+	assert.Contains(t, in, `(class Default `)
+	assert.Regexp(t, `\(class Default [^\n]*\(use_via "Via\[0-1\]_600:300_um"\)`, in)
 }
