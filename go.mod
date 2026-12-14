@@ -1,6 +1,6 @@
 module github.com/fd1x/copperline
 
-go 1.27.4
+go 1.27.5
 
 require (
 	github.com/fd1x/go-cli-app v0.2.9
