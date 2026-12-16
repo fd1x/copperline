@@ -1,27 +1,47 @@
 # `copperline`
 
-Writes KiCad schematics and two- or four-layer boards from a parts list in YAML, routes them with
-[`Freerouting`](https://github.com/freerouting/freerouting), and imports footprints from the LCSC/EasyEDA library.
-
-`internal/kicad/testdata/demo/` is a small complete project (`copperline.yml` plus a board) to copy from.
+> Writes KiCad schematics and two- or four-layer boards from a parts list in YAML, routes them with [`Freerouting`](https://github.com/freerouting/freerouting), and imports footprints from the LCSC/EasyEDA library.
 
 ## Table of Contents
 
-1. [Requirements](#requirements)
-2. [A hardware folder](#a-hardware-folder)
-3. [Commands](#commands)
-4. [Configuration](#configuration)
-5. [Development](#development)
+<!-- TOC -->
+- [`copperline`](#copperline)
+  - [Table of Contents](#table-of-contents)
+  - [Requirements](#requirements)
+    - [Development requirements](#development-requirements)
+  - [Usage](#usage)
+    - [A hardware folder](#a-hardware-folder)
+      - [Footprints drawn from a data sheet](#footprints-drawn-from-a-data-sheet)
+    - [Commands](#commands)
+    - [Configuration](#configuration)
+  - [Notes](#notes)
+    - [Licensing](#licensing)
+    - [Development](#development)
+  - [Author Information](#author-information)
+  - [License](#license)
+<!-- TOC -->
 
 ## Requirements
 
-| Tool | For |
-|------|-----|
-| KiCad 10 and `kicad-cli` | Stock symbols and footprints, filling zones, checks |
-| Java 25 or later | `Freerouting` 2.x, for `board route` only |
-| `Freerouting` 2.x jar | `board route` only; `task deps-freerouting` downloads the pinned one to `.deps/freerouting.jar` |
+- KiCad `v10` or [newer](https://www.kicad.org/download/) and its `kicad-cli`, for stock symbols and footprints, filling zones and checks.
+- Java `v25` or [newer](https://adoptium.net/), for `Freerouting` 2.x, for `board route` only.
+- `Freerouting` `v2.6.0` or [newer](https://github.com/freerouting/freerouting/releases) as a jar, for `board route` only; `task deps-freerouting` downloads the pinned one to `.deps/freerouting.jar`.
 
-## A hardware folder
+### Development requirements
+
+- Task `v3.55.0` or [newer](https://taskfile.dev/docs/installation).
+- Go `v1.27.5` or [newer](https://go.dev/dl/), for `task build` and `task test`.
+- golangci-lint `v2.16.0` or [newer](https://golangci-lint.run/welcome/install/), for `task lint`.
+- govulncheck `v1.11.0` or [newer](https://pkg.go.dev/golang.org/x/vuln/cmd/govulncheck), for `task lint`.
+- markdownlint-cli `v0.50.1` or [newer](https://github.com/igorshubovych/markdownlint-cli), for `task lint`, with `tooling` checked out beside this repository.
+- yamllint `v1.38.0` or [newer](https://github.com/adrienverge/yamllint), for `task lint`, with `tooling` checked out beside this repository.
+- Semgrep `v1.189.0` or [newer](https://semgrep.dev/docs/getting-started/quickstart), for `task lint-semgrep`, with `tooling` checked out beside this repository.
+
+## Usage
+
+`internal/kicad/testdata/demo/` is a small complete project (`copperline.yml` plus a board) to copy from.
+
+### A hardware folder
 
 | File | Written by | Holds |
 |------|------------|-------|
@@ -37,7 +57,7 @@ takes its symbol, footprint and LCSC number from `passives`. A pin set to `~` is
 A part's `mpn` (and a passives table's `mpn`, by value) is the manufacturer part number: `parts mpn` fills it in from LCSC, the schematic and the board carry it as an `MPN` field,
 and `board bom` writes it. An `lcsc` of digits only is a Seeed SKU, which Seeed takes in place of an MPN.
 
-### Footprints drawn from a data sheet
+#### Footprints drawn from a data sheet
 
 `footprints:` in `copperline.yml` describes land patterns from a data sheet's dimensions, so they are the folder's own to license. `library build` writes each to `<library>.pretty/<name>.kicad_mod`,
 with the body on `F.Fab`, the outline on `F.SilkS` 0.1 mm outside it and broken 0.2 mm short of pads, a pin-1 dot, and a courtyard 0.25 mm around body and pads.
@@ -63,7 +83,7 @@ footprints:
 Loading refuses a footprint without a name or a body, a name a coil or another footprint has, a pad without `num`, `at` and a size (or `ring`), a drill as large as its pad, and overlapping pads.
 Pad numbers may repeat (`MP`) where the pads are apart.
 
-## Commands
+### Commands
 
 | Command | Does |
 |---------|------|
@@ -78,9 +98,7 @@ Pad numbers may repeat (`MP`) where the pads are apart.
 | `copperline footprint copy <file>` | Copies a vendor's footprint without its User-layer artwork, `--name`, `--descr`, `--model` |
 | `copperline footprint diff <old> <new>` | Compares pads by number, NEW turned (8 orientations) and centred to fit OLD; fails on a missing pad, a centre off by more than `--tol` (0.05 mm) or a size off by more than 0.1 mm |
 
-Footprints from EasyEDA carry the attribution its licence asks for: © [JLCEDA](https://lceda.cn/) / [EasyEDA](https://easyeda.com).
-
-## Configuration
+### Configuration
 
 Flags win over `COPPERLINE_*` variables.
 
@@ -96,12 +114,30 @@ Flags win over `COPPERLINE_*` variables.
 | `COPPERLINE_LCSC_URL` | `https://wmsc.lcsc.com` | `--lcsc-url` |
 | `COPPERLINE_LCSC_DELAY` | `500ms` | |
 
-## Development
+## Notes
+
+### Licensing
+
+Footprints from EasyEDA carry the attribution its licence asks for: © [JLCEDA](https://lceda.cn/) / [EasyEDA](https://easyeda.com).
+
+### Development
 
 `task build`, `task test`, `task lint`, and `task fuzz` (with `../tooling` beside the checkout). `task install` puts `copperline` in `GOBIN`.
 
 You need Go 1.27 or later and [Task](https://taskfile.dev). `task lint` runs `gofmt`, [`golangci-lint`](https://golangci-lint.run/welcome/install/) with the config CI uses and `govulncheck`, which must be installed.
 
+## Author Information
+
+This module is maintained by the contributors listed on [GitHub](https://github.com/fd1x/copperline/graphs/contributors).
+
 ## License
 
-Apache-2.0; see [LICENSE](LICENSE).
+Licensed under the Apache License, Version 2.0 (the "License").
+
+You may obtain a copy of the License at [apache.org/licenses/LICENSE-2.0](https://www.apache.org/licenses/LICENSE-2.0).
+
+Unless required by applicable law or agreed to in writing, software distributed under the License is distributed on an _"AS IS"_ basis, without WARRANTIES or conditions of any kind, either express or implied.
+
+See the [License](LICENSE) for the specific language governing permissions and limitations under the License.
+
+<!-- fd1x README format v1.6 -->
