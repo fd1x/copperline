@@ -128,7 +128,7 @@ You need Go 1.27 or later and [Task](https://taskfile.dev). `task lint` runs `go
 
 ## Author Information
 
-This module is maintained by the contributors listed on [GitHub](https://github.com/fd1x/copperline/graphs/contributors).
+This repository is maintained by the contributors listed on [GitHub](https://github.com/fd1x/copperline/graphs/contributors).
 
 ## License
 
