@@ -1,0 +1,25 @@
+---
+
+# Managed by fd1x/infrastructure-github.
+# Manual edits will be overwritten on the next `terraform apply`.
+
+name: Copilot Gate
+
+# Both triggers report `copilot-gate / copilot-gate` on the pull request's head
+# commit, so a review arriving after the push re-runs the same required check,
+# and a later 🟡 fails it again. No path or branch filter: a required check that
+# never starts stays pending, and the pull request never merges.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  pull_request_review:
+    types: [submitted, dismissed]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  copilot-gate:
+    name: copilot-gate
+    uses: fd1x/.github/.github/workflows/copilot-gate.yml@023093ff5e480452e6f864195bf22b906abf9153  # v20261218-1
