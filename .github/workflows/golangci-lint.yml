@@ -22,6 +22,11 @@ on:
       - 'SECURITY.md'
   pull_request:
     branches: [main]
+    # Markdown alone runs nothing here; see infrastructure-github AGENTS.md (Markdown-only pull requests).
+    paths:
+      - '**'
+      - '!**/*.md'
+      - '**/testdata/**'
   # A run that fails at workflow load has no jobs and cannot be re-run, so
   # without this the only way to retry after such a failure is a new push.
   workflow_dispatch:
