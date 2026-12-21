@@ -5,15 +5,16 @@
 
 name: Copilot Gate
 
-# Both triggers report `copilot-gate / copilot-gate` on the pull request's head
-# commit, so a review arriving after the push re-runs the same required check,
-# and a later 🟡 fails it again. No path or branch filter: a required check that
-# never starts stays pending, and the pull request never merges.
+# No `pull_request_review` trigger: Copilot's review never started a run that
+# got past `action_required`, so it only added a red run to every pull request.
+# `task gh-pr-gate` re-runs this check once the review passes. A later review
+# of the same head leaves the check as it was, as Copilot's always did: the
+# merge goes through `task gh-pr-gate`, which reads the newest review. No path
+# or branch filter: a required check that never starts stays pending, and the
+# pull request never merges.
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-  pull_request_review:
-    types: [submitted, dismissed]
 
 permissions:
   contents: read
