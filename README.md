@@ -35,6 +35,9 @@
 - govulncheck `v1.11.0` or [newer](https://pkg.go.dev/golang.org/x/vuln/cmd/govulncheck), for `task lint`.
 - markdownlint-cli `v0.50.1` or [newer](https://github.com/igorshubovych/markdownlint-cli), for `task lint`, with `tooling` checked out beside this repository.
 - yamllint `v1.38.0` or [newer](https://github.com/adrienverge/yamllint), for `task lint`, with `tooling` checked out beside this repository.
+- shellcheck `v0.12.0` or [newer](https://github.com/koalaman/shellcheck#installing), for `task lint`.
+- Vale `v3.32.0` or [newer](https://vale.sh/docs/install), for `task lint`.
+- pnpm `v12.30.1` or [newer](https://pnpm.io/installation), which installs the JavaScript and CSS linters pinned in `tooling`, for `task lint`.
 - Semgrep `v1.189.0` or [newer](https://semgrep.dev/docs/getting-started/quickstart), for `task lint-semgrep`, with `tooling` checked out beside this repository.
 
 ## Usage
@@ -124,7 +127,7 @@ Footprints from EasyEDA carry the attribution its licence asks for: © [JLCEDA](
 
 `task build`, `task test`, `task lint`, and `task fuzz` (with `../tooling` beside the checkout). `task install` puts `copperline` in `GOBIN`.
 
-You need Go 1.27 or later and [Task](https://taskfile.dev). `task lint` runs `gofmt`, [`golangci-lint`](https://golangci-lint.run/welcome/install/) with the config CI uses and `govulncheck`, which must be installed.
+You need Go 1.27 or later and [Task](https://taskfile.dev). `task lint` runs `gofmt`, [`golangci-lint`](https://golangci-lint.run/welcome/install/) with the config CI uses, `govulncheck`, markdownlint, yamllint, shellcheck, Vale, ESLint and stylelint, which must be installed.
 
 ## Author Information
 
