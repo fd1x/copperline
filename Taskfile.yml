@@ -26,8 +26,24 @@ includes:
     taskfile: ../tooling/taskfiles/go.yml
     internal: true
     optional: true
+  css:
+    taskfile: ../tooling/taskfiles/css.yml
+    flatten: true
+    optional: true
+  js:
+    taskfile: ../tooling/taskfiles/js.yml
+    flatten: true
+    optional: true
   markdown:
     taskfile: ../tooling/taskfiles/markdown.yml
+    flatten: true
+    optional: true
+  prose:
+    taskfile: ../tooling/taskfiles/prose.yml
+    flatten: true
+    optional: true
+  shell:
+    taskfile: ../tooling/taskfiles/shell.yml
     flatten: true
     optional: true
   # lint-semgrep needs a Semgrep login, so `lint` leaves it out, as every repo's lint does.
@@ -107,6 +123,14 @@ tasks:
       - task: lint-markdown
         if: '{{eq .WORKSPACE "true"}}'
       - task: lint-yaml
+        if: '{{eq .WORKSPACE "true"}}'
+      - task: lint-shell
+        if: '{{eq .WORKSPACE "true"}}'
+      - task: lint-prose
+        if: '{{eq .WORKSPACE "true"}}'
+      - task: lint-js
+        if: '{{eq .WORKSPACE "true"}}'
+      - task: lint-css
         if: '{{eq .WORKSPACE "true"}}'
       - task: lint-standalone
         if: '{{ne .WORKSPACE "true"}}'
