@@ -23,4 +23,4 @@ permissions:
 jobs:
   copilot-gate:
     name: copilot-gate
-    uses: fd1x/.github/.github/workflows/copilot-gate.yml@e7f963aee51df23fbd46a44af987d2245426d6c1  # v20261223-2
+    uses: fd1x/.github/.github/workflows/copilot-gate.yml@f36488071d1efa2e2f3e6261a41f302821d2898b  # v20261224-1
